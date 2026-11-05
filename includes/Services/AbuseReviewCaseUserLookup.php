@@ -18,6 +18,8 @@ use MediaWiki\User\UserIdentityLookup;
  */
 class AbuseReviewCaseUserLookup {
 
+	public const int MAX_CASE_READS = 10;
+
 	public function __construct(
 		private readonly bool $isQueueEnabled,
 		private readonly UserIdentityLookup $userIdentityLookup,

@@ -7,6 +7,7 @@ namespace MediaWiki\Extension\WikimediaAntiAbuse\Special;
 use MediaWiki\ChangeTags\ChangeTagsStore;
 use MediaWiki\CommentFormatter\RowCommentFormatter;
 use MediaWiki\Exception\ErrorPageError;
+use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewAccountQueue;
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewQueueFilters;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewEnabledTagsProvider;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewQueueLookup;
@@ -49,9 +50,9 @@ class SpecialAbuseReview extends SpecialPage {
 	private array $pagesFilter;
 	private bool $includeRecentEdits;
 
-	/** @var string[] The flags the user may review, in tab order */
-	private array $reviewableFlags;
-	/** @var string The flag whose queue is shown */
+	/** @var string[] The names of the queues the user may review, in tab order */
+	private array $tabs;
+	/** @var string The name of the queue that is shown */
 	private string $selectedTab;
 
 	/**
@@ -71,6 +72,7 @@ class SpecialAbuseReview extends SpecialPage {
 		private readonly AbuseReviewVerdictPerformerLookup $verdictPerformerLookup,
 		private readonly AbuseReviewVerdictAttributionFormatter $verdictAttributionFormatter,
 		private readonly AbuseReviewQueueLookup $queueLookup,
+		private readonly FlaggedAccountsTab $flaggedAccountsTab,
 	) {
 		parent::__construct( 'AbuseReview' );
 	}
@@ -85,6 +87,13 @@ class SpecialAbuseReview extends SpecialPage {
 			'mediawiki.interface.helpers.styles',
 		] );
 		$this->getOutput()->addModules( 'ext.wikimediaAntiAbuse' );
+
+		$this->selectTab();
+		if ( $this->selectedTab === AbuseReviewAccountQueue::FLAGGED_ACCOUNTS->value ) {
+			$this->getOutput()->addHTML( $this->buildTabs() );
+			return;
+		}
+
 		$this->getOutput()->addJsConfigVars(
 			'wgWikimediaAntiAbuseViewerBylines',
 			[
@@ -130,25 +139,26 @@ class SpecialAbuseReview extends SpecialPage {
 		);
 	}
 
+	private function selectTab(): void {
+		$this->tabs = $this->abuseReviewEnabledTagsProvider->getViewableReviewableTags( $this->getAuthority() );
+		if ( $this->flaggedAccountsTab->isVisible( $this->getAuthority() ) ) {
+			$this->tabs[] = AbuseReviewAccountQueue::FLAGGED_ACCOUNTS->value;
+		}
+
+		$selectedTab = $this->getRequest()->getVal( 'tab', '' );
+		if ( $selectedTab === '' ) {
+			$this->selectedTab = $this->tabs[0] ?? '';
+		} else {
+			$this->selectedTab = in_array( $selectedTab, $this->tabs, true ) ? $selectedTab : '';
+		}
+	}
+
 	/**
 	 * Parse the filters from the request, returning the applied filters in a format acceptable by the
 	 * instrumentation client. Also sets the class properties for the filters, which are used by the pager.
 	 */
 	private function parseFilters(): array {
-		$this->reviewableFlags = $this->changeTagsStore->filterViewableTags(
-			$this->abuseReviewEnabledTagsProvider->getEnabledReviewableTags(),
-			$this->getAuthority()
-		);
-
-		$selectedTab = $this->getRequest()->getVal( 'tab', '' );
-		if ( $selectedTab === '' ) {
-			$selectedTabForFilters = '';
-			$this->selectedTab = $this->reviewableFlags[0] ?? '';
-		} else {
-			$this->selectedTab = in_array( $selectedTab, $this->reviewableFlags, true ) ? $selectedTab : '';
-			$selectedTabForFilters = $this->selectedTab;
-		}
-
+		$selectedTabForFilters = $this->getRequest()->getVal( 'tab', '' ) === '' ? '' : $this->selectedTab;
 		$this->abuseReviewTag = $this->selectedTab === '' ? '' : $this->selectedTab;
 
 		$showFalsePositives = $this->getRequest()->getBool( 'wpShowFalsePositives' );
@@ -350,9 +360,11 @@ class SpecialAbuseReview extends SpecialPage {
 	 * Builds the HTML for the tabs which allow the user to switch between the different abuse review queues.
 	 */
 	private function buildTabs(): string {
+		[ $tabCounts, $tabsWithReadLimitReached ] = $this->getTabsWithCounts();
 		$tabsBuilder = new AbuseReviewTabsBuilder(
 			$this->getContext(),
-			$this->getFlagsForTabsWithCounts(),
+			$tabCounts,
+			$tabsWithReadLimitReached,
 			$this->selectedTab,
 			self::ROW_COUNT_CAP
 		);
@@ -382,6 +394,7 @@ class SpecialAbuseReview extends SpecialPage {
 			// * wikimediaantiabuse-special-abuse-review-tab-summary-mw-private-vandalism-rollback
 			// * wikimediaantiabuse-special-abuse-review-tab-summary-mw-private-link-spam
 			// * wikimediaantiabuse-special-abuse-review-tab-summary-mw-private-link-spam-rollback
+			// * wikimediaantiabuse-special-abuse-review-tab-summary-mw-private-flagged-accounts
 			$selectedTabMsgKey = 'wikimediaantiabuse-special-abuse-review-tab-summary-' . $this->selectedTab;
 			if (
 				in_array( $this->selectedTab, [ 'mw-private-vandalism', 'mw-private-link-spam' ], true ) &&
@@ -415,22 +428,32 @@ class SpecialAbuseReview extends SpecialPage {
 	}
 
 	/**
-	 * Gets the list of flags to be used as tabs, along with the number of revisions that would be shown
-	 * in the specified tab.
+	 * Returns the row or account count of each tab, and the tabs whose count stopped at the read limit.
 	 *
-	 * @return array<string,int>
+	 * @return array{array<string,int>,string[]}
 	 */
-	private function getFlagsForTabsWithCounts(): array {
-		if ( count( $this->reviewableFlags ) < 2 ) {
-			return array_fill_keys( $this->reviewableFlags, 0 );
+	private function getTabsWithCounts(): array {
+		if ( count( $this->tabs ) < 2 ) {
+			return [ array_fill_keys( $this->tabs, 0 ), [] ];
 		}
 
 		$counts = [];
-		foreach ( $this->reviewableFlags as $flag ) {
-			$counts[$flag] = $this->getRowCount( new AbuseReviewQueueFilters( $flag ), [] );
+		$tabsWithReadLimitReached = [];
+		foreach ( $this->tabs as $tab ) {
+			if ( $tab !== AbuseReviewAccountQueue::FLAGGED_ACCOUNTS->value ) {
+				$counts[$tab] = $this->getRowCount( new AbuseReviewQueueFilters( $tab ), [] );
+				continue;
+			}
+			[ $counts[$tab], $isReadLimitReached ] = $this->flaggedAccountsTab->getCaseCount(
+				$this->getAuthority(),
+				self::ROW_COUNT_CAP
+			);
+			if ( $isReadLimitReached ) {
+				$tabsWithReadLimitReached[] = $tab;
+			}
 		}
 
-		return $counts;
+		return [ $counts, $tabsWithReadLimitReached ];
 	}
 
 	/** @inheritDoc */
@@ -440,7 +463,10 @@ class SpecialAbuseReview extends SpecialPage {
 
 	/** @inheritDoc */
 	protected function outputHeader( $summaryMessageKey = '' ): void {
-		parent::outputHeader( 'wikimediaantiabuse-special-abuse-review-summary' );
+		$pageSummaryMessageKey = $this->flaggedAccountsTab->isVisible( $this->getAuthority() )
+			? 'wikimediaantiabuse-special-abuse-review-summary-with-accounts'
+			: 'wikimediaantiabuse-special-abuse-review-summary';
+		parent::outputHeader( $pageSummaryMessageKey );
 	}
 
 	/** @inheritDoc */

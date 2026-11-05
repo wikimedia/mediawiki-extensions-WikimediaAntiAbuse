@@ -31,13 +31,14 @@ class AbuseReviewTabsBuilderTest extends MediaWikiIntegrationTestCase {
 		$context->setRequest( new FauxRequest( $currentPageQueryParams ) );
 
 		$tabs = [
-			'mw-private-test' => 0,
+			'mw-private-test' => 5,
 			'mw-private-personal-info' => 10,
 			'mw-private-vandalism' => 15,
 		];
 		$tabsBuilder = new AbuseReviewTabsBuilder(
 			$context,
 			$tabs,
+			[ 'mw-private-test' ],
 			'mw-private-personal-info',
 			10
 		);
@@ -62,7 +63,10 @@ class AbuseReviewTabsBuilderTest extends MediaWikiIntegrationTestCase {
 		$this->assertCount( 3, $actualTabs, 'Three tabs should be present' );
 
 		$expectedTabs = [
-			'mw-private-test' => [ 'count' => 0, 'countForDisplay' => '0' ],
+			'mw-private-test' => [
+				'count' => 5,
+				'countForDisplay' => '(wikimediaantiabuse-special-abuse-review-tab-count-capped: 5)'
+			],
 			'mw-private-personal-info' => [ 'count' => 10, 'countForDisplay' => '10' ],
 			'mw-private-vandalism' => [
 				'count' => 15,

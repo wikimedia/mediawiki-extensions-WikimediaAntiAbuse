@@ -6,8 +6,11 @@ namespace MediaWiki\Extension\WikimediaAntiAbuse\Tests\Integration\Special;
 
 use MediaWiki\Context\RequestContext;
 use MediaWiki\Exception\ErrorPageError;
+use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewAccountQueue;
+use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\FlaggedAccountCaseProperties;
 use MediaWiki\Extension\WikimediaAntiAbuse\Hooks\Handlers\ChangeTagsHandler;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\IAbuseReviewInstrumentationClient;
+use MediaWiki\Extension\WikimediaAntiAbuse\Special\FlaggedAccountsTab;
 use MediaWiki\Interwiki\ClassicInterwikiLookup;
 use MediaWiki\MainConfigNames;
 use MediaWiki\Request\FauxRequest;
@@ -18,6 +21,7 @@ use Wikimedia\Parsoid\Ext\DOMUtils;
 
 /**
  * @covers \MediaWiki\Extension\WikimediaAntiAbuse\Special\SpecialAbuseReview
+ * @covers \MediaWiki\Extension\WikimediaAntiAbuse\Special\FlaggedAccountsTab
  * @covers \MediaWiki\Extension\WikimediaAntiAbuse\Special\Pager\FlaggedEditsPager
  * @covers \MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewQueueLookup
  * @covers \MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewQueueFilters
@@ -688,6 +692,124 @@ class SpecialAbuseReviewTest extends SpecialAbuseReviewTestBase {
 			$returningReviewer->getName(),
 			$byline,
 			'the reviewer who sent the earlier verdict back is no longer named'
+		);
+	}
+
+	public function testFlaggedAccountsTabComesAfterTheEditTabs(): void {
+		$this->overrideConfigValues( [
+			'WikimediaAntiAbuseEnableVandalismTag' => false,
+			'WikimediaAntiAbuseEnableLinkSpamTag' => true,
+			'WikimediaAntiAbuseEnableFlaggedAccountsQueue' => true,
+		] );
+		$this->setGroupPermissions( [ 'abuse-review-viewer' => [
+			'viewsuppressed' => true,
+			'abusereview-vandalism-alpha-tester' => true,
+			'block' => true,
+			'deletedhistory' => true,
+		] ] );
+		$this->getServiceContainer()->get( 'WikimediaAntiAbuseAbuseReviewAccountCaseManager' )->openCase(
+			$this->getMutableTestUser()->getUserIdentity(),
+			AbuseReviewAccountQueue::FLAGGED_ACCOUNTS,
+			[ FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . ChangeTagsHandler::LINK_SPAM_TAG => 3 ]
+		);
+
+		[ $html ] = $this->executeSpecialPage(
+			'',
+			null,
+			null,
+			$this->getTestUser( [ 'abuse-review-viewer' ] )->getUser()
+		);
+
+		$tabs = [];
+		foreach ( DOMCompat::querySelectorAll( DOMUtils::parseHTML( $html ), '.cdx-tabs__list__item' ) as $tab ) {
+			$tabs[DOMCompat::getAttribute( $tab, 'class' )] =
+				$this->assertSelectorMatchesOneElementInNode( $tab, '.cdx-info-chip__text' )->textContent;
+		}
+		$this->assertSame(
+			[
+				'cdx-tabs__list__item mw-wikimediaantiabuse-abuse-review-tab-mw-private-personal-info' => '0',
+				'cdx-tabs__list__item mw-wikimediaantiabuse-abuse-review-tab-mw-private-link-spam' => '0',
+				'cdx-tabs__list__item mw-wikimediaantiabuse-abuse-review-tab-mw-private-flagged-accounts' => '1',
+			],
+			$tabs,
+			'A viewer with the block and deletedhistory rights gets the Flagged accounts tab, after the edit tabs, '
+				. 'with the open cases as its badge'
+		);
+	}
+
+	public function testFlaggedAccountsTabShowsPlusAtReadLimit(): void {
+		$this->overrideConfigValue( 'WikimediaAntiAbuseEnableVandalismTag', false );
+		$viewer = $this->getTestUser( [ 'suppress' ] )->getUser();
+		$flaggedAccountsTab = $this->createMock( FlaggedAccountsTab::class );
+		$flaggedAccountsTab->expects( $this->atLeastOnce() )
+			->method( 'isVisible' )
+			->with( $viewer )
+			->willReturn( true );
+		$flaggedAccountsTab->expects( $this->once() )
+			->method( 'getCaseCount' )
+			->with( $viewer, 100 )
+			->willReturn( [ 7, true ] );
+		$this->setService( 'WikimediaAntiAbuseFlaggedAccountsTab', $flaggedAccountsTab );
+
+		[ $html ] = $this->executeSpecialPage( '', null, null, $viewer );
+
+		$tabs = [];
+		foreach ( DOMCompat::querySelectorAll( DOMUtils::parseHTML( $html ), '.cdx-tabs__list__item' ) as $tab ) {
+			$tabs[DOMCompat::getAttribute( $tab, 'class' )] =
+				$this->assertSelectorMatchesOneElementInNode( $tab, '.cdx-info-chip__text' )->textContent;
+		}
+		$this->assertSame(
+			[
+				'cdx-tabs__list__item mw-wikimediaantiabuse-abuse-review-tab-mw-private-personal-info' => '0',
+				'cdx-tabs__list__item mw-wikimediaantiabuse-abuse-review-tab-mw-private-flagged-accounts' =>
+					'(wikimediaantiabuse-special-abuse-review-tab-count-capped: 7)',
+			],
+			$tabs,
+			'A count stopped at the read limit shows as "N+", the edit tab count as a plain number'
+		);
+	}
+
+	public function testFlaggedAccountsTabHidesTheEditQueue(): void {
+		$this->overrideConfigValue( 'WikimediaAntiAbuseEnableFlaggedAccountsQueue', true );
+		$this->setGroupPermissions( [ 'abuse-review-viewer' => [
+			'viewsuppressed' => true,
+			'block' => true,
+			'deletedhistory' => true,
+		] ] );
+		$client = $this->createMock( IAbuseReviewInstrumentationClient::class );
+		$client->expects( $this->never() )
+			->method( 'submitInteraction' );
+		$this->setService( 'WikimediaAntiAbuseAbuseReviewInstrumentationClient', $client );
+
+		[ $html ] = $this->executeSpecialPage(
+			'',
+			new FauxRequest( [ 'tab' => AbuseReviewAccountQueue::FLAGGED_ACCOUNTS->value ] ),
+			null,
+			$this->getTestUser( [ 'abuse-review-viewer' ] )->getUser()
+		);
+
+		$document = DOMUtils::parseHTML( $html );
+		$this->assertStringContainsString(
+			'(wikimediaantiabuse-special-abuse-review-summary-with-accounts)',
+			$this->assertSelectorMatchesOneElementInNode( $document, '.mw-specialpage-summary', true ),
+			'A viewer of the Flagged accounts tab gets the page intro about edits and accounts'
+		);
+		$this->assertStringContainsString(
+			'(wikimediaantiabuse-special-abuse-review-tab-summary-mw-private-flagged-accounts)',
+			$this->assertSelectorMatchesOneElementInNode(
+				$document,
+				'.mw-wikimediaantiabuse-abuse-review-tab-summary',
+				true
+			),
+			'The page shows the summary of the Flagged accounts tab'
+		);
+		$this->assertNull(
+			DOMCompat::querySelector( $document, '#mw-wikimediaantiabuse-abuse-review-filter-app' ),
+			'The Flagged accounts tab has no filters'
+		);
+		$this->assertNull(
+			DOMCompat::querySelector( $document, '.mw-wikimediaantiabuse-abuse-review-table' ),
+			'The Flagged accounts tab has no table of edits'
 		);
 	}
 

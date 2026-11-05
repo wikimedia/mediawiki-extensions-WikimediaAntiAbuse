@@ -16,6 +16,7 @@ class AbuseReviewTabsBuilderTest extends MediaWikiUnitTestCase {
 		$tabsBuilder = new AbuseReviewTabsBuilder(
 			$this->createNoOpMock( IContextSource::class ),
 			[ 'mw-private-test' => 0 ],
+			[],
 			'mw-private-test',
 			100
 		);

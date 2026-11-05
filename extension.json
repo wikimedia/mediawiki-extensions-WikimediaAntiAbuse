@@ -250,7 +250,8 @@
 				"WikimediaAntiAbuseAbuseReviewEnabledTagsProvider",
 				"WikimediaAntiAbuseAbuseReviewVerdictPerformerLookup",
 				"WikimediaAntiAbuseAbuseReviewVerdictAttributionFormatter",
-				"WikimediaAntiAbuseAbuseReviewQueueLookup"
+				"WikimediaAntiAbuseAbuseReviewQueueLookup",
+				"WikimediaAntiAbuseFlaggedAccountsTab"
 			]
 		}
 	},

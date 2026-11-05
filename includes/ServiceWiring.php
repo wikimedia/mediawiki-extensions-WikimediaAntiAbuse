@@ -30,6 +30,7 @@ use MediaWiki\Extension\WikimediaAntiAbuse\Services\IContentPolicyScoreEventLogg
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\NoOpAbuseReviewInstrumentationClient;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\NoOpContentPolicyScoreEventLogger;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\RevisionSnippetGenerator;
+use MediaWiki\Extension\WikimediaAntiAbuse\Special\FlaggedAccountsTab;
 use MediaWiki\Logger\LoggerFactory;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Registration\ExtensionRegistry;
@@ -199,6 +200,12 @@ return [
 		$services->get( 'WikimediaAntiAbuseLogger' ),
 		$services->getExtensionRegistry()->isLoaded( 'CentralAuth' ),
 		WikiMap::getCurrentWikiId()
+	),
+
+	'WikimediaAntiAbuseFlaggedAccountsTab' => static fn ( MediaWikiServices $services ) => new FlaggedAccountsTab(
+		$services->get( 'WikimediaAntiAbuseAbuseReviewAccountCaseLookup' ),
+		$services->get( 'WikimediaAntiAbuseAbuseReviewCaseUserLookup' ),
+		$services->get( 'WikimediaAntiAbuseAbuseReviewEnabledTagsProvider' )
 	),
 
 	'WikimediaAntiAbuseFlaggedEditCounter' => static fn (
