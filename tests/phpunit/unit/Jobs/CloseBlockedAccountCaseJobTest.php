@@ -70,6 +70,27 @@ class CloseBlockedAccountCaseJobTest extends MediaWikiUnitTestCase {
 		];
 	}
 
+	public function testRunLooksUpUserName(): void {
+		$userIdentityLookup = $this->createMock( UserIdentityLookup::class );
+		$userIdentityLookup->expects( $this->once() )
+			->method( 'getUserIdentityByName' )
+			->with( self::USER_NAME )
+			->willReturn( null );
+		$spec = CloseBlockedAccountCaseJob::newSpecForUserName( self::USER_NAME );
+		$job = new CloseBlockedAccountCaseJob(
+			$spec->getParams(),
+			new HashConfig( [ 'WikimediaAntiAbuseEnableFlaggedAccountsQueue' => true ] ),
+			$userIdentityLookup,
+			$this->createNoOpMock( AbuseReviewAccountCaseLookup::class ),
+			$this->createNoOpMock( AbuseReviewAccountCaseManager::class ),
+			$this->createNoOpMock( AbuseReviewAccountBlockLookup::class ),
+			new NullLogger()
+		);
+
+		$this->assertNull( $spec->getReleaseTimestamp(), 'The job runs on the other wiki without a delay' );
+		$this->assertTrue( $job->run(), 'The job reports success, so that the job queue does not run it again' );
+	}
+
 	/** @dataProvider provideNothingToClose */
 	public function testRunDoesNotCloseACase(
 		bool $queueEnabled,

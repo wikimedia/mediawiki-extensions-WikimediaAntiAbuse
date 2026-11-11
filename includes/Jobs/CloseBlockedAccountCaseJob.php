@@ -6,6 +6,7 @@ namespace MediaWiki\Extension\WikimediaAntiAbuse\Jobs;
 
 use MediaWiki\Config\Config;
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewAccountQueue;
+use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewCase;
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewCaseState;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountBlockLookup;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountCaseLookup;
@@ -13,6 +14,7 @@ use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountCaseManage
 use MediaWiki\JobQueue\IJobSpecification;
 use MediaWiki\JobQueue\Job;
 use MediaWiki\JobQueue\JobSpecification;
+use MediaWiki\User\UserIdentity;
 use MediaWiki\User\UserIdentityLookup;
 use Psr\Log\LoggerInterface;
 use Wikimedia\Timestamp\ConvertibleTimestamp;
@@ -49,42 +51,33 @@ class CloseBlockedAccountCaseJob extends Job {
 		return new JobSpecification( self::TYPE, $params );
 	}
 
+	/** Returns a job spec with no delay, for a different wiki where the local user ID is not known */
+	public static function newSpecForUserName( string $userName ): IJobSpecification {
+		return new JobSpecification( self::TYPE, [ 'userName' => $userName ] );
+	}
+
 	/** @inheritDoc */
 	public function run(): bool {
-		$userId = (int)$this->params['userId'];
 		if ( !$this->config->get( 'WikimediaAntiAbuseEnableFlaggedAccountsQueue' ) ) {
-			$this->logger->debug(
-				'Not closing the Flagged accounts case of user {userId}: the queue is disabled',
-				[ 'userId' => $userId ]
-			);
+			$this->logger->debug( 'Not closing a Flagged accounts case: the queue is disabled', $this->params );
 
 			return true;
 		}
 
-		$user = $this->userIdentityLookup->getUserIdentityByUserId( $userId );
+		$user = $this->getUser();
 		if ( !$user ) {
-			$this->logger->warning(
-				'Not closing the Flagged accounts case of user {userId}: the user does not exist',
-				[ 'userId' => $userId ]
-			);
-
 			return true;
 		}
 
-		$case = $this->caseLookup->getCase( $user, AbuseReviewAccountQueue::FLAGGED_ACCOUNTS );
-		if ( !$case || $case->state !== AbuseReviewCaseState::OPEN ) {
-			$this->logger->debug(
-				'Not closing the Flagged accounts case of user {userId}: no open case',
-				[ 'userId' => $userId ]
-			);
-
+		$case = $this->getOpenCase( $user );
+		if ( !$case ) {
 			return true;
 		}
 
 		if ( !$this->blockLookup->isIndefinitelyBlocked( $user ) ) {
 			$this->logger->info(
 				'Not closing the Flagged accounts case of user {userId}: no indefinite block',
-				[ 'userId' => $userId, 'caseId' => $case->id ]
+				[ 'userId' => $user->getId(), 'caseId' => $case->id ]
 			);
 
 			return true;
@@ -93,5 +86,44 @@ class CloseBlockedAccountCaseJob extends Job {
 		$this->caseManager->closeCase( $case );
 
 		return true;
+	}
+
+	private function getUser(): ?UserIdentity {
+		if ( isset( $this->params['userName'] ) ) {
+			$user = $this->userIdentityLookup->getUserIdentityByName( $this->params['userName'] );
+			if ( !$user ) {
+				$this->logger->warning(
+					'Not closing the Flagged accounts case of user {userName}: the user does not exist',
+					[ 'userName' => $this->params['userName'] ]
+				);
+			}
+
+			return $user;
+		}
+
+		$userId = (int)$this->params['userId'];
+		$user = $this->userIdentityLookup->getUserIdentityByUserId( $userId );
+		if ( !$user ) {
+			$this->logger->warning(
+				'Not closing the Flagged accounts case of user {userId}: the user does not exist',
+				[ 'userId' => $userId ]
+			);
+		}
+
+		return $user;
+	}
+
+	private function getOpenCase( UserIdentity $user ): ?AbuseReviewCase {
+		$case = $this->caseLookup->getCase( $user, AbuseReviewAccountQueue::FLAGGED_ACCOUNTS );
+		if ( $case?->state !== AbuseReviewCaseState::OPEN ) {
+			$this->logger->debug(
+				'Not closing the Flagged accounts case of user {userId}: no open case',
+				[ 'userId' => $user->getId() ]
+			);
+
+			return null;
+		}
+
+		return $case;
 	}
 }

@@ -22,6 +22,7 @@ use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewVerdictPerformerL
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewVerdictRequestLogger;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\ContentPolicyEvaluator;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\ContentPolicyScoreEventLogger;
+use MediaWiki\Extension\WikimediaAntiAbuse\Services\CrossWikiJobPusher;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\FlaggedEditCounter;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\IAbuseReviewInstrumentationClient;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\IContentPolicyScoreEventLogger;
@@ -31,6 +32,7 @@ use MediaWiki\Extension\WikimediaAntiAbuse\Services\RevisionSnippetGenerator;
 use MediaWiki\Logger\LoggerFactory;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Registration\ExtensionRegistry;
+use MediaWiki\WikiMap\WikiMap;
 
 // PHP unit does not understand code coverage for this file
 // as the @covers annotation cannot cover a specific file
@@ -171,6 +173,13 @@ return [
 			$services->getService( 'EventBus.UserEntitySerializer' )
 		);
 	},
+
+	'WikimediaAntiAbuseCrossWikiJobPusher' => static fn ( MediaWikiServices $services ) => new CrossWikiJobPusher(
+		$services->getJobQueueGroupFactory(),
+		$services->get( 'WikimediaAntiAbuseLogger' ),
+		$services->getExtensionRegistry()->isLoaded( 'CentralAuth' ),
+		WikiMap::getCurrentWikiId()
+	),
 
 	'WikimediaAntiAbuseFlaggedEditCounter' => static fn (
 		MediaWikiServices $services
