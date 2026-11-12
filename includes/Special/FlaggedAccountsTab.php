@@ -75,13 +75,13 @@ class FlaggedAccountsTab {
 	}
 
 	/**
-	 * Adds the table of the cases that the viewer sees and that match the filters.
+	 * Adds the table of the cases that the viewer sees and that match the filters, and returns its pager.
 	 */
 	public function render(
 		OutputPage $output,
 		LinkRenderer $linkRenderer,
 		AbuseReviewAccountQueueFilters $filters
-	): void {
+	): FlaggedAccountsPager {
 		$pager = new FlaggedAccountsPager(
 			$output->getContext(),
 			$linkRenderer,
@@ -97,5 +97,7 @@ class FlaggedAccountsTab {
 			$pager->getFullOutput(),
 			ParserOptions::newFromContext( $output->getContext() )
 		);
+
+		return $pager;
 	}
 }

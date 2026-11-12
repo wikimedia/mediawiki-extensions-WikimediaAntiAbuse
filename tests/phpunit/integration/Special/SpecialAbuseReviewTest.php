@@ -778,8 +778,21 @@ class SpecialAbuseReviewTest extends SpecialAbuseReviewTestBase {
 			'deletedhistory' => true,
 		] ] );
 		$client = $this->createMock( IAbuseReviewInstrumentationClient::class );
-		$client->expects( $this->never() )
-			->method( 'submitInteraction' );
+		$client->expects( $this->once() )
+			->method( 'submitInteraction' )
+			->with( $this->anything(), 'page_load', [
+				'is_paging_results' => false,
+				'pager_limit' => 50,
+				'applied_filters' => [
+					'show_false_positives' => false,
+					'show_handled_revisions' => false,
+					'username' => [],
+					'revision' => [],
+					'page' => [],
+					'tab' => AbuseReviewAccountQueue::FLAGGED_ACCOUNTS->value,
+				],
+				'referrer' => 'echo_notification',
+			] );
 		$this->setService( 'WikimediaAntiAbuseAbuseReviewInstrumentationClient', $client );
 		$this->getServiceContainer()->get( 'WikimediaAntiAbuseAbuseReviewAccountCaseManager' )->openCase(
 			$this->getMutableTestUser()->getUserIdentity(),
@@ -789,7 +802,10 @@ class SpecialAbuseReviewTest extends SpecialAbuseReviewTestBase {
 
 		[ $html ] = $this->executeSpecialPage(
 			'',
-			new FauxRequest( [ 'tab' => AbuseReviewAccountQueue::FLAGGED_ACCOUNTS->value ] ),
+			new FauxRequest( [
+				'tab' => AbuseReviewAccountQueue::FLAGGED_ACCOUNTS->value,
+				'referrer' => 'echo_notification',
+			] ),
 			null,
 			$this->getTestUser( [ 'abuse-review-viewer' ] )->getUser()
 		);

@@ -16,6 +16,7 @@ use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewVerdictAttributio
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewVerdictPerformerLookup;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\IAbuseReviewInstrumentationClient;
 use MediaWiki\Extension\WikimediaAntiAbuse\Special\Navigation\AbuseReviewTabsBuilder;
+use MediaWiki\Extension\WikimediaAntiAbuse\Special\Pager\AbuseReviewPager;
 use MediaWiki\Extension\WikimediaAntiAbuse\Special\Pager\FlaggedEditsPager;
 use MediaWiki\Html\Html;
 use MediaWiki\Message\Message;
@@ -94,7 +95,7 @@ class SpecialAbuseReview extends SpecialPage {
 		if ( $this->selectedTab === AbuseReviewAccountQueue::FLAGGED_ACCOUNTS->value ) {
 			$this->getOutput()->addHTML( '<div id="mw-wikimediaantiabuse-abuse-review-filter-app"></div>' );
 			$this->getOutput()->addHTML( $this->buildTabs() );
-			$this->flaggedAccountsTab->render(
+			$pager = $this->flaggedAccountsTab->render(
 				$this->getOutput(),
 				$this->getLinkRenderer(),
 				new AbuseReviewAccountQueueFilters(
@@ -102,6 +103,7 @@ class SpecialAbuseReview extends SpecialPage {
 					includeReviewedCases: $this->includeHandledRevisions
 				)
 			);
+			$this->submitPageLoadInteraction( $pager, $appliedFilters );
 			return;
 		}
 
@@ -132,21 +134,7 @@ class SpecialAbuseReview extends SpecialPage {
 
 		$this->getOutput()->addHTML( $this->buildTabs() );
 		$pager = $this->displayPager();
-
-		$pageLoadInstrumentationData = [
-			'is_paging_results' => $pager->mOffset || $pager->mIsBackwards,
-			'pager_limit' => $pager->mLimit,
-			'applied_filters' => $appliedFilters,
-		];
-		$referrer = $this->getRequest()->getText( 'referrer' );
-		if ( in_array( $referrer, self::VALID_REFERRERS, true ) ) {
-			$pageLoadInstrumentationData['referrer'] = $referrer;
-		}
-		$this->instrumentationClient->submitInteraction(
-			$this->getContext(),
-			'page_load',
-			$pageLoadInstrumentationData
-		);
+		$this->submitPageLoadInteraction( $pager, $appliedFilters );
 	}
 
 	private function selectTab(): void {
@@ -363,6 +351,23 @@ class SpecialAbuseReview extends SpecialPage {
 			$this->verdictAttributionFormatter,
 			$queueFilters,
 			$numberOfFiltersApplied
+		);
+	}
+
+	private function submitPageLoadInteraction( AbuseReviewPager $pager, array $appliedFilters ): void {
+		$pageLoadInstrumentationData = [
+			'is_paging_results' => $pager->mOffset || $pager->mIsBackwards,
+			'pager_limit' => $pager->mLimit,
+			'applied_filters' => $appliedFilters,
+		];
+		$referrer = $this->getRequest()->getText( 'referrer' );
+		if ( in_array( $referrer, self::VALID_REFERRERS, true ) ) {
+			$pageLoadInstrumentationData['referrer'] = $referrer;
+		}
+		$this->instrumentationClient->submitInteraction(
+			$this->getContext(),
+			'page_load',
+			$pageLoadInstrumentationData
 		);
 	}
 
