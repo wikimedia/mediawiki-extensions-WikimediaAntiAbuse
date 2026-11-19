@@ -176,10 +176,11 @@ class SpecialAbuseReview extends SpecialPage {
 			$this->numberOfFiltersApplied += count( $this->revisionsFilter );
 		}
 
-		$this->pagesFilter = array_values( array_filter( array_map(
-			$this->titleFactory->newFromText( ... ),
-			$this->getArrayParam( 'page' )
-		) ) );
+		$this->pagesFilter = array_values( array_filter(
+			array_filter( array_map( $this->titleFactory->newFromText( ... ), $this->getArrayParam( 'page' ) ) ),
+			// Only allow filtering by valid local titles
+			static fn ( Title $title ): bool => !$title->isExternal()
+		) );
 		if ( $this->pagesFilter ) {
 			$this->numberOfFiltersApplied += count( $this->pagesFilter );
 		}

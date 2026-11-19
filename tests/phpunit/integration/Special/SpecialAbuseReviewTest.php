@@ -8,6 +8,8 @@ use MediaWiki\Context\RequestContext;
 use MediaWiki\Exception\ErrorPageError;
 use MediaWiki\Extension\WikimediaAntiAbuse\Hooks\Handlers\ChangeTagsHandler;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\IAbuseReviewInstrumentationClient;
+use MediaWiki\Interwiki\ClassicInterwikiLookup;
+use MediaWiki\MainConfigNames;
 use MediaWiki\Request\FauxRequest;
 use MediaWiki\Revision\RevisionRecord;
 use Wikimedia\Parsoid\Core\DOMCompat;
@@ -325,6 +327,55 @@ class SpecialAbuseReviewTest extends SpecialAbuseReviewTestBase {
 			(int)DOMCompat::getAttribute( $reviewRows[0], 'data-rev-id' ),
 			'The visible row should be one performed by the first user'
 		);
+	}
+
+	/** @dataProvider providePageFilter */
+	public function testPageFilter( bool $useInterwikiPrefix, array $expectedPageFilter, int $expectedRows ): void {
+		$this->overrideConfigValue(
+			MainConfigNames::InterwikiCache,
+			ClassicInterwikiLookup::buildCdbHash( [ [
+				'iw_prefix' => 'en',
+				'iw_url' => 'https://en.wikipedia.org/wiki/$1',
+				'iw_api' => '',
+				'iw_wikiid' => 'enwiki',
+				'iw_local' => 0,
+			] ] )
+		);
+		$titles = [];
+		foreach ( [ 'First', 'Second' ] as $name ) {
+			$page = $this->getNonexistingTestPage( "SpecialAbuseReviewTest $name" );
+			$status = $this->editPage( $page, 'test content' );
+			$this->assertStatusGood( $status );
+			$this->getServiceContainer()->getChangeTagsStore()->addTags(
+				[ self::PERSONAL_INFO_TAG ],
+				null,
+				$status->getNewRevision()->getId()
+			);
+			$titles[] = $page->getTitle()->getPrefixedText();
+		}
+
+		$context = RequestContext::getMain();
+		$context->setRequest( new FauxRequest( [
+			'page' => [ ( $useInterwikiPrefix ? 'en:' : '' ) . $titles[0] ],
+		] ) );
+		$context->setUser( $this->getTestUser( [ 'suppress' ] )->getUser() );
+		$context->setLanguage( 'qqx' );
+		[ $html ] = $this->executeSpecialPage( '', null, null, null, false, $context );
+
+		$this->assertSame(
+			array_map( static fn ( int $i ): string => $titles[$i], $expectedPageFilter ),
+			$context->getOutput()->getJsConfigVars()['wgWikimediaAntiAbuseActiveFilters']['page']
+		);
+		$htmlAsNode = DOMUtils::parseHTML( $html );
+		$this->verifyFilterButtonPresent( $htmlAsNode, count( $expectedPageFilter ) );
+		$this->assertCount( $expectedRows, DOMCompat::querySelectorAll( $htmlAsNode, self::ROW_SELECTOR ) );
+	}
+
+	public static function providePageFilter(): array {
+		return [
+			'Local title' => [ 'useInterwikiPrefix' => false, 'expectedPageFilter' => [ 0 ], 'expectedRows' => 1 ],
+			'Interwiki title' => [ 'useInterwikiPrefix' => true, 'expectedPageFilter' => [], 'expectedRows' => 2 ],
+		];
 	}
 
 	/** @dataProvider provideUsernameFilterWhenUsernameIsHidden */
