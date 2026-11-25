@@ -7,6 +7,7 @@ namespace MediaWiki\Extension\WikimediaAntiAbuse\Services;
 use Generator;
 use MediaWiki\Block\Block;
 use MediaWiki\Block\DatabaseBlockStore;
+use MediaWiki\Extension\CentralAuth\User\GlobalUserSelectQueryBuilderFactory;
 use MediaWiki\Extension\GlobalBlocking\GlobalBlock;
 use MediaWiki\Extension\GlobalBlocking\Services\GlobalBlockLookup;
 use MediaWiki\User\CentralId\CentralIdLookup;
@@ -21,16 +22,19 @@ class AbuseReviewAccountBlockLookup {
 	 * @param DatabaseBlockStore $blockStore
 	 * @param CentralIdLookup $centralIdLookup
 	 * @param GlobalBlockLookup|null $globalBlockLookup Null when GlobalBlocking is not installed
+	 * @param GlobalUserSelectQueryBuilderFactory|null $globalUserSelectQueryBuilderFactory Null without CentralAuth
 	 */
 	public function __construct(
 		private readonly DatabaseBlockStore $blockStore,
 		private readonly CentralIdLookup $centralIdLookup,
 		private readonly ?GlobalBlockLookup $globalBlockLookup,
+		private readonly ?GlobalUserSelectQueryBuilderFactory $globalUserSelectQueryBuilderFactory,
 	) {
 	}
 
 	/**
-	 * Returns the IDs of the users that have an active sitewide block, local or global. Partial blocks do not count.
+	 * Returns the IDs of the users that have an active sitewide block, local or global, or a global lock.
+	 * Partial blocks do not count.
 	 *
 	 * @param UserIdentity[] $users
 	 * @return int[]
@@ -47,12 +51,13 @@ class AbuseReviewAccountBlockLookup {
 				$blockedUserIds[] = $blockedUser->getId();
 			}
 		}
+		$blockedUserIds = array_merge( $blockedUserIds, $this->getGloballyLockedUserIds( $users ) );
 
 		return array_values( array_unique( $blockedUserIds ) );
 	}
 
 	/**
-	 * Returns whether the user has an active indefinite sitewide block, local or global.
+	 * Returns whether the user has an active indefinite sitewide block, local or global, or a global lock.
 	 */
 	public function isIndefinitelyBlocked( UserIdentity $user ): bool {
 		foreach ( $this->getBlocks( [ $user ] ) as $block ) {
@@ -61,7 +66,7 @@ class AbuseReviewAccountBlockLookup {
 			}
 		}
 
-		return false;
+		return $this->getGloballyLockedUserIds( [ $user ] ) !== [];
 	}
 
 	/**
@@ -100,5 +105,35 @@ class AbuseReviewAccountBlockLookup {
 		);
 
 		return $this->globalBlockLookup->getGlobalBlocksForCentralIds( $centralIdsByName );
+	}
+
+	/**
+	 * Returns the local IDs of the users whose attached global account is locked.
+	 *
+	 * @param UserIdentity[] $users
+	 * @return int[]
+	 */
+	private function getGloballyLockedUserIds( array $users ): array {
+		if ( !$this->globalUserSelectQueryBuilderFactory ) {
+			return [];
+		}
+
+		$userNames = [];
+		foreach ( $users as $user ) {
+			$userNames[] = $user->getName();
+		}
+
+		$lockedUsers = $this->globalUserSelectQueryBuilderFactory->newGlobalUserSelectQueryBuilder()
+			->whereUserNames( $userNames )
+			->whereLocked( true )
+			->caller( __METHOD__ )
+			->fetchLocalUserIdentities();
+
+		$lockedUserIds = [];
+		foreach ( $lockedUsers as $lockedUser ) {
+			$lockedUserIds[] = $lockedUser->getId();
+		}
+
+		return $lockedUserIds;
 	}
 }

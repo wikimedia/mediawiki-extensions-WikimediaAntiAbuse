@@ -8,6 +8,7 @@ use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewAccountQueue;
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewCaseState;
 use MediaWiki\Extension\WikimediaAntiAbuse\Jobs\CloseBlockedAccountCaseJob;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountCaseManager;
+use MediaWiki\Extension\WikimediaAntiAbuse\Tests\Integration\AbuseReviewGlobalLockTestTrait;
 use MediaWiki\MainConfigNames;
 use MediaWiki\User\User;
 use MediaWikiIntegrationTestCase;
@@ -17,6 +18,8 @@ use MediaWikiIntegrationTestCase;
  * @group Database
  */
 class CloseBlockedAccountCaseJobTest extends MediaWikiIntegrationTestCase {
+
+	use AbuseReviewGlobalLockTestTrait;
 
 	private const AbuseReviewAccountQueue QUEUE = AbuseReviewAccountQueue::FLAGGED_ACCOUNTS;
 
@@ -86,6 +89,26 @@ class CloseBlockedAccountCaseJobTest extends MediaWikiIntegrationTestCase {
 			->where( [ 'arc_actor' => $this->user->getActorId() ] )
 			->caller( __METHOD__ )
 			->assertFieldValue( AbuseReviewCaseState::HANDLED->value, 'The global block marks the case handled' );
+	}
+
+	public function testClosesOpenCaseWhenTheUserIsGloballyLocked(): void {
+		$this->markTestSkippedIfExtensionNotLoaded( 'CentralAuth' );
+		$this->caseManager->openCase( $this->user, self::QUEUE, [] );
+		$this->createGlobalAccount( $this->user, true );
+		$this->getServiceContainer()->getJobQueueGroup()
+			->push( CloseBlockedAccountCaseJob::newSpec( $this->user->getId(), false ) );
+
+		$this->runJobs( runOptions: [ 'type' => CloseBlockedAccountCaseJob::TYPE ] );
+
+		$this->newSelectQueryBuilder()
+			->select( 'arc_state' )
+			->from( 'abuse_review_case' )
+			->where( [ 'arc_actor' => $this->user->getActorId() ] )
+			->caller( __METHOD__ )
+			->assertFieldValue(
+				AbuseReviewCaseState::HANDLED->value,
+				'A global lock closes the case of a user'
+			);
 	}
 
 	private function placeIndefiniteBlock(): void {

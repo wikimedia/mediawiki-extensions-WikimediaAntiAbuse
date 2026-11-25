@@ -136,6 +136,13 @@
 				"WikimediaAntiAbuseLogger"
 			]
 		},
+		"AccountCaseGlobalLockHandler": {
+			"class": "MediaWiki\\Extension\\WikimediaAntiAbuse\\Hooks\\Handlers\\AccountCaseGlobalLockHandler",
+			"services": [
+				"JobQueueGroup",
+				"WikimediaAntiAbuseCrossWikiJobPusher"
+			]
+		},
 		"PageSaveCompleteHandler": {
 			"class": "MediaWiki\\Extension\\WikimediaAntiAbuse\\Hooks\\Handlers\\PageSaveCompleteHandler",
 			"services": [
@@ -196,6 +203,7 @@
 		"AbuseFilterCustomProtectedVariables": "AbuseFilterHandler",
 		"BeforeInitialize": "AbuseReviewLinkClickHandler",
 		"BlockIpComplete": "AccountCaseBlockHandler",
+		"CentralAuthGlobalUserLockStatusChanged": "AccountCaseGlobalLockHandler",
 		"ChangeTagsAfterUpdateTags": "AccountCaseTagsHandler",
 		"ChangeTagsListActive": "ChangeTagsHandler",
 		"GlobalBlockingGlobalBlockAudit": "AccountCaseGlobalBlockHandler",
@@ -477,6 +485,7 @@
 		"MediaWiki\\Extension\\WikimediaAntiAbuse\\Tests\\": "tests/"
 	},
 	"TestAutoloadClasses": {
+		"MediaWiki\\Extension\\WikimediaAntiAbuse\\Tests\\Integration\\AbuseReviewGlobalLockTestTrait": "tests/phpunit/integration/AbuseReviewGlobalLockTestTrait.php",
 		"MediaWiki\\Extension\\WikimediaAntiAbuse\\Tests\\Integration\\AbuseReviewRevisionTestTrait": "tests/phpunit/integration/AbuseReviewRevisionTestTrait.php",
 		"MediaWiki\\Extension\\WikimediaAntiAbuse\\Tests\\Integration\\Special\\SpecialAbuseReviewTestBase": "tests/phpunit/integration/Special/SpecialAbuseReviewTestBase.php"
 	},

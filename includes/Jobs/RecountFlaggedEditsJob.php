@@ -102,7 +102,7 @@ class RecountFlaggedEditsJob extends Job {
 
 		if ( $this->blockLookup->isIndefinitelyBlocked( $user ) ) {
 			$this->logger->info(
-				'Not updating or creating the Flagged accounts case for user {userId}: indefinitely blocked',
+				'Not updating or creating the Flagged accounts case for user {userId}: indefinitely blocked or locked',
 				[ 'userId' => $user->getId() ]
 			);
 

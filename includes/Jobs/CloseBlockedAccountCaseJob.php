@@ -20,7 +20,7 @@ use Psr\Log\LoggerInterface;
 use Wikimedia\Timestamp\ConvertibleTimestamp;
 
 /**
- * Closes an account's open Flagged accounts case if the account still has an indefinite sitewide block.
+ * Closes an account's open Flagged accounts case if the account still has an indefinite sitewide block or a lock.
  */
 class CloseBlockedAccountCaseJob extends Job {
 
@@ -76,7 +76,7 @@ class CloseBlockedAccountCaseJob extends Job {
 
 		if ( !$this->blockLookup->isIndefinitelyBlocked( $user ) ) {
 			$this->logger->info(
-				'Not closing the Flagged accounts case of user {userId}: no indefinite block',
+				'Not closing the Flagged accounts case of user {userId}: no indefinite block or lock',
 				[ 'userId' => $user->getId(), 'caseId' => $case->id ]
 			);
 

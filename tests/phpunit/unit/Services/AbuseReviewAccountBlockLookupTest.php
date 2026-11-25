@@ -19,6 +19,7 @@ class AbuseReviewAccountBlockLookupTest extends MediaWikiUnitTestCase {
 		$accountBlockLookup = new AbuseReviewAccountBlockLookup(
 			$this->createNoOpMock( DatabaseBlockStore::class ),
 			$this->createNoOpMock( CentralIdLookup::class ),
+			null,
 			null
 		);
 
@@ -35,6 +36,7 @@ class AbuseReviewAccountBlockLookupTest extends MediaWikiUnitTestCase {
 		$accountBlockLookup = new AbuseReviewAccountBlockLookup(
 			$blockStore,
 			$this->createNoOpMock( CentralIdLookup::class ),
+			null,
 			null
 		);
 
@@ -42,6 +44,25 @@ class AbuseReviewAccountBlockLookupTest extends MediaWikiUnitTestCase {
 			[],
 			$accountBlockLookup->getBlockedUserIds( [ new UserIdentityValue( 1, 'TestUser' ) ] ),
 			'Without GlobalBlocking, the lookup reads only the local blocks and no central ID'
+		);
+	}
+
+	public function testIsIndefinitelyBlockedWithoutCentralAuth(): void {
+		$blockStore = $this->createMock( DatabaseBlockStore::class );
+		$blockStore->expects( $this->once() )
+			->method( 'newListFromConds' )
+			->with( [ 'bt_user' => [ 1 ] ] )
+			->willReturn( [] );
+		$accountBlockLookup = new AbuseReviewAccountBlockLookup(
+			$blockStore,
+			$this->createNoOpMock( CentralIdLookup::class ),
+			null,
+			null
+		);
+
+		$this->assertFalse(
+			$accountBlockLookup->isIndefinitelyBlocked( new UserIdentityValue( 1, 'TestUser' ) ),
+			'Without blocks and without CentralAuth, the user is not indefinitely blocked'
 		);
 	}
 }

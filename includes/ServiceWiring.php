@@ -48,11 +48,18 @@ return [
 		if ( $services->getExtensionRegistry()->isLoaded( 'GlobalBlocking' ) ) {
 			$globalBlockLookup = $services->getService( 'GlobalBlocking.GlobalBlockLookup' );
 		}
+		$globalUserSelectQueryBuilderFactory = null;
+		if ( $services->getExtensionRegistry()->isLoaded( 'CentralAuth' ) ) {
+			$globalUserSelectQueryBuilderFactory = $services->getService(
+				'CentralAuth.GlobalUserSelectQueryBuilderFactory'
+			);
+		}
 
 		return new AbuseReviewAccountBlockLookup(
 			$services->getDatabaseBlockStore(),
 			$services->getCentralIdLookup(),
-			$globalBlockLookup
+			$globalBlockLookup,
+			$globalUserSelectQueryBuilderFactory
 		);
 	},
 

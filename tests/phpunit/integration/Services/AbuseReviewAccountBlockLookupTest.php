@@ -4,6 +4,7 @@ declare( strict_types=1 );
 
 namespace MediaWiki\Extension\WikimediaAntiAbuse\Tests\Integration\Services;
 
+use MediaWiki\Extension\WikimediaAntiAbuse\Tests\Integration\AbuseReviewGlobalLockTestTrait;
 use MediaWiki\MainConfigNames;
 use MediaWikiIntegrationTestCase;
 
@@ -12,6 +13,8 @@ use MediaWikiIntegrationTestCase;
  * @group Database
  */
 class AbuseReviewAccountBlockLookupTest extends MediaWikiIntegrationTestCase {
+
+	use AbuseReviewGlobalLockTestTrait;
 
 	/** @dataProvider provideLocalBlocks */
 	public function testGetBlockedUserIdsWithALocalBlock( array $blockOptions, bool $isBlocked ): void {
@@ -55,6 +58,21 @@ class AbuseReviewAccountBlockLookupTest extends MediaWikiIntegrationTestCase {
 			[ $user->getId() ],
 			$accountBlockLookup->getBlockedUserIds( [ $user ] ),
 			'The lookup returns the ID of a globally blocked user'
+		);
+	}
+
+	public function testGetBlockedUserIdsWithAGlobalLock(): void {
+		$this->markTestSkippedIfExtensionNotLoaded( 'CentralAuth' );
+		$user = $this->getMutableTestUser()->getUser();
+		$unlockedUser = $this->getMutableTestUser()->getUser();
+		$this->createGlobalAccount( $user, true );
+		$this->createGlobalAccount( $unlockedUser, false );
+
+		$accountBlockLookup = $this->getServiceContainer()->get( 'WikimediaAntiAbuseAbuseReviewAccountBlockLookup' );
+		$this->assertSame(
+			[ $user->getId() ],
+			$accountBlockLookup->getBlockedUserIds( [ $user, $unlockedUser ] ),
+			'The lookup returns the ID of a globally locked user, and no other ID'
 		);
 	}
 
@@ -122,6 +140,18 @@ class AbuseReviewAccountBlockLookupTest extends MediaWikiIntegrationTestCase {
 		$this->assertTrue(
 			$accountBlockLookup->isIndefinitelyBlocked( $user ),
 			'An indefinite global block makes the user indefinitely blocked'
+		);
+	}
+
+	public function testIsIndefinitelyBlockedWithAGlobalLock(): void {
+		$this->markTestSkippedIfExtensionNotLoaded( 'CentralAuth' );
+		$user = $this->getMutableTestUser()->getUser();
+		$this->createGlobalAccount( $user, true );
+
+		$accountBlockLookup = $this->getServiceContainer()->get( 'WikimediaAntiAbuseAbuseReviewAccountBlockLookup' );
+		$this->assertTrue(
+			$accountBlockLookup->isIndefinitelyBlocked( $user ),
+			'A global lock makes the user indefinitely blocked'
 		);
 	}
 }
