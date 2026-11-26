@@ -91,6 +91,7 @@ class SpecialAbuseReview extends SpecialPage {
 		$this->selectTab();
 		if ( $this->selectedTab === AbuseReviewAccountQueue::FLAGGED_ACCOUNTS->value ) {
 			$this->getOutput()->addHTML( $this->buildTabs() );
+			$this->flaggedAccountsTab->render( $this->getOutput(), $this->getLinkRenderer() );
 			return;
 		}
 

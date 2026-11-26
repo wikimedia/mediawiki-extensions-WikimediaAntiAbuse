@@ -770,7 +770,7 @@ class SpecialAbuseReviewTest extends SpecialAbuseReviewTestBase {
 		);
 	}
 
-	public function testFlaggedAccountsTabHidesTheEditQueue(): void {
+	public function testFlaggedAccountsTabShowsAccountsTable(): void {
 		$this->overrideConfigValue( 'WikimediaAntiAbuseEnableFlaggedAccountsQueue', true );
 		$this->setGroupPermissions( [ 'abuse-review-viewer' => [
 			'viewsuppressed' => true,
@@ -781,6 +781,11 @@ class SpecialAbuseReviewTest extends SpecialAbuseReviewTestBase {
 		$client->expects( $this->never() )
 			->method( 'submitInteraction' );
 		$this->setService( 'WikimediaAntiAbuseAbuseReviewInstrumentationClient', $client );
+		$this->getServiceContainer()->get( 'WikimediaAntiAbuseAbuseReviewAccountCaseManager' )->openCase(
+			$this->getMutableTestUser()->getUserIdentity(),
+			AbuseReviewAccountQueue::FLAGGED_ACCOUNTS,
+			[ FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . self::PERSONAL_INFO_TAG => 3 ]
+		);
 
 		[ $html ] = $this->executeSpecialPage(
 			'',
@@ -804,13 +809,17 @@ class SpecialAbuseReviewTest extends SpecialAbuseReviewTestBase {
 			),
 			'The page shows the summary of the Flagged accounts tab'
 		);
+		$this->assertSelectorMatchesOneElementInNode(
+			$this->assertSelectorMatchesOneElementInNode( $document, '.mw-wikimediaantiabuse-abuse-review-table' ),
+			self::ROW_SELECTOR
+		);
 		$this->assertNull(
 			DOMCompat::querySelector( $document, '#mw-wikimediaantiabuse-abuse-review-filter-app' ),
 			'The Flagged accounts tab has no filters'
 		);
 		$this->assertNull(
-			DOMCompat::querySelector( $document, '.mw-wikimediaantiabuse-abuse-review-table' ),
-			'The Flagged accounts tab has no table of edits'
+			DOMCompat::querySelector( $document, '.mw-wikimediaantiabuse-abuse-review-filter-button' ),
+			'The Flagged accounts tab has no filter button'
 		);
 	}
 

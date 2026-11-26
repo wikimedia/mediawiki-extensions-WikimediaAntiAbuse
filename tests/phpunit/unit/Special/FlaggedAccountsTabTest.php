@@ -13,8 +13,10 @@ use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountCaseLookup
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewCaseUserLookup;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewEnabledTagsProvider;
 use MediaWiki\Extension\WikimediaAntiAbuse\Special\FlaggedAccountsTab;
+use MediaWiki\Page\LinkBatchFactory;
 use MediaWiki\Tests\Unit\Permissions\MockAuthorityTrait;
 use MediaWikiUnitTestCase;
+use Wikimedia\Rdbms\IConnectionProvider;
 
 /**
  * @covers \MediaWiki\Extension\WikimediaAntiAbuse\Special\FlaggedAccountsTab
@@ -48,7 +50,13 @@ class FlaggedAccountsTabTest extends MediaWikiUnitTestCase {
 			->method( 'getShownCases' )
 			->with( $cases, $viewer )
 			->willReturn( $shownCases );
-		$flaggedAccountsTab = new FlaggedAccountsTab( $caseLookup, $caseUserLookup, $enabledTagsProvider );
+		$flaggedAccountsTab = new FlaggedAccountsTab(
+			$caseLookup,
+			$caseUserLookup,
+			$enabledTagsProvider,
+			$this->createNoOpMock( IConnectionProvider::class ),
+			$this->createNoOpMock( LinkBatchFactory::class )
+		);
 
 		$this->assertSame(
 			[ 2, false ],

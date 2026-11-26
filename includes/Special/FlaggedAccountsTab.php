@@ -10,10 +10,16 @@ use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewCaseState;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountCaseLookup;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewCaseUserLookup;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewEnabledTagsProvider;
+use MediaWiki\Extension\WikimediaAntiAbuse\Special\Pager\FlaggedAccountsPager;
+use MediaWiki\Linker\LinkRenderer;
+use MediaWiki\Output\OutputPage;
+use MediaWiki\Page\LinkBatchFactory;
+use MediaWiki\Parser\ParserOptions;
 use MediaWiki\Permissions\Authority;
+use Wikimedia\Rdbms\IConnectionProvider;
 
 /**
- * Gets information about the Flagged accounts tab of Special:AbuseReview for use in displaying a link to the tab.
+ * Gets information about the Flagged accounts tab of Special:AbuseReview, and adds the tab's table to the page.
  */
 class FlaggedAccountsTab {
 
@@ -21,6 +27,8 @@ class FlaggedAccountsTab {
 		private readonly AbuseReviewAccountCaseLookup $caseLookup,
 		private readonly AbuseReviewCaseUserLookup $caseUserLookup,
 		private readonly AbuseReviewEnabledTagsProvider $enabledTagsProvider,
+		private readonly IConnectionProvider $dbProvider,
+		private readonly LinkBatchFactory $linkBatchFactory,
 	) {
 	}
 
@@ -61,5 +69,24 @@ class FlaggedAccountsTab {
 		}
 
 		return [ min( $count, $countCap + 1 ), $hasMoreCases && $count <= $countCap ];
+	}
+
+	/**
+	 * Adds the table of the open cases that the viewer sees.
+	 */
+	public function render( OutputPage $output, LinkRenderer $linkRenderer ): void {
+		$pager = new FlaggedAccountsPager(
+			$output->getContext(),
+			$linkRenderer,
+			$this->dbProvider,
+			$this->linkBatchFactory,
+			$this->caseLookup,
+			$this->caseUserLookup,
+			$this->enabledTagsProvider
+		);
+		$output->addParserOutputContent(
+			$pager->getFullOutput(),
+			ParserOptions::newFromContext( $output->getContext() )
+		);
 	}
 }

@@ -1,0 +1,164 @@
+<?php
+
+declare( strict_types=1 );
+
+namespace MediaWiki\Extension\WikimediaAntiAbuse\Tests\Integration\Special\Pager;
+
+use MediaWiki\Context\RequestContext;
+use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewAccountQueue;
+use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\FlaggedAccountCaseProperties;
+use MediaWiki\Extension\WikimediaAntiAbuse\Hooks\Handlers\ChangeTagsHandler;
+use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountCaseLookup;
+use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountCaseManager;
+use MediaWiki\Extension\WikimediaAntiAbuse\Special\Pager\FlaggedAccountsPager;
+use MediaWiki\Permissions\Authority;
+use MediaWiki\Request\FauxRequest;
+use MediaWiki\SpecialPage\SpecialPage;
+use MediaWiki\Tests\Unit\HtmlAssertionHelperTrait;
+use MediaWiki\Tests\Unit\Permissions\MockAuthorityTrait;
+use MediaWiki\User\UserIdentity;
+use MediaWiki\User\UserIdentityValue;
+use MediaWikiIntegrationTestCase;
+use Wikimedia\Parsoid\Core\DOMCompat;
+use Wikimedia\Parsoid\DOM\Document;
+use Wikimedia\Parsoid\Ext\DOMUtils;
+use Wikimedia\Rdbms\IConnectionProvider;
+use Wikimedia\Timestamp\ConvertibleTimestamp;
+
+/**
+ * @covers \MediaWiki\Extension\WikimediaAntiAbuse\Special\Pager\FlaggedAccountsPager
+ * @covers \MediaWiki\Extension\WikimediaAntiAbuse\Special\Pager\AbuseReviewPager
+ * @covers \MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountCaseLookup
+ * @group Database
+ */
+class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
+	use HtmlAssertionHelperTrait;
+	use MockAuthorityTrait;
+
+	private const AbuseReviewAccountQueue QUEUE = AbuseReviewAccountQueue::FLAGGED_ACCOUNTS;
+	private const array VANDALISM_FLAGS = [
+		FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . ChangeTagsHandler::VANDALISM_TAG => 3,
+	];
+
+	private AbuseReviewAccountCaseLookup $caseLookup;
+	private AbuseReviewAccountCaseManager $caseManager;
+	private IConnectionProvider $dbProvider;
+	private Authority $viewer;
+
+	protected function setUp(): void {
+		parent::setUp();
+
+		$this->overrideConfigValue( 'WikimediaAntiAbuseEnableVandalismTag', true );
+		$services = $this->getServiceContainer();
+		$this->caseLookup = $services->get( 'WikimediaAntiAbuseAbuseReviewAccountCaseLookup' );
+		$this->caseManager = $services->get( 'WikimediaAntiAbuseAbuseReviewAccountCaseManager' );
+		$this->dbProvider = $services->getConnectionProvider();
+		$services->getActorNormalization()->acquireActorId(
+			UserIdentityValue::newExternal( 'imported', 'Offset' ),
+			$this->getDb()
+		);
+		$this->viewer = $this->mockRegisteredAuthorityWithPermissions( [ 'abusereview-vandalism-alpha-tester' ] );
+	}
+
+	public function testListsOpenCasesNewestFirst(): void {
+		$this->overrideConfigValue( 'WikimediaAntiAbuseEnablePersonalInfoTag', true );
+		$this->openCase(
+			'20261104000000',
+			[ FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . ChangeTagsHandler::PERSONAL_INFO_TAG => 3 ]
+		);
+		$newest = $this->openCase( '20261103000000' );
+		$handled = $this->openCase( '20261102000000' );
+		$oldest = $this->openCase( '20261101000000' );
+		$this->caseManager->closeCase( $this->caseLookup->getCase( $handled, self::QUEUE ) );
+		$page = $this->renderPage( [], $this->viewer );
+
+		$this->assertSame(
+			[
+				$this->caseLookup->getCase( $newest, self::QUEUE )->id => $newest->getName(),
+				$this->caseLookup->getCase( $oldest, self::QUEUE )->id => $oldest->getName(),
+			],
+			$this->getShownAccounts( $page ),
+			'The open cases are listed newest first, each row with its case ID'
+		);
+		$this->assertNull( DOMCompat::querySelector( $page, 'details' ), 'The rows do not expand' );
+	}
+
+	public function testSkipsHiddenAccounts(): void {
+		$this->openCase( '20261101000000' );
+		$older = $this->openCase( '20261102000000' );
+		$newer = $this->openCase( '20261103000000' );
+		$blocked = $this->openCase( '20261104000000' );
+		$this->getServiceContainer()->getDatabaseBlockStore()->insertBlockWithParams( [
+			'targetUser' => $blocked,
+			'by' => $this->getTestSysop()->getUser(),
+		] );
+
+		$firstPage = $this->renderPage( [ 'limit' => 1 ], $this->viewer );
+		$nextLink = DOMCompat::querySelector( $firstPage, 'a[rel="next"][href]' );
+		$this->assertNotNull( $nextLink, 'The first page links to the next page' );
+		$secondPage = $this->renderPage(
+			wfCgiToArray( parse_url( DOMCompat::getAttribute( $nextLink, 'href' ), PHP_URL_QUERY ) ),
+			$this->viewer
+		);
+
+		$this->assertSame(
+			[ $this->caseLookup->getCase( $newer, self::QUEUE )->id => $newer->getName() ],
+			$this->getShownAccounts( $firstPage ),
+			'The first page skips the blocked account'
+		);
+		$this->assertSame(
+			[ $this->caseLookup->getCase( $older, self::QUEUE )->id => $older->getName() ],
+			$this->getShownAccounts( $secondPage ),
+			'The next page starts right after the shown account'
+		);
+	}
+
+	public function testEmptyForViewerWithoutFlags(): void {
+		$this->assertSame(
+			'(wikimediaantiabuse-special-abuse-review-flagged-accounts-empty-title)',
+			$this->assertSelectorMatchesOneElementInNode(
+				$this->renderPage( [], $this->mockRegisteredNullAuthority() ),
+				'.cdx-table__table__empty-state strong'
+			)->textContent
+		);
+	}
+
+	private function openCase( string $timestamp, array $flags = self::VANDALISM_FLAGS ): UserIdentity {
+		ConvertibleTimestamp::setFakeTime( $timestamp );
+		$account = $this->getMutableTestUser()->getUserIdentity();
+		$this->caseManager->openCase( $account, self::QUEUE, $flags );
+
+		return $account;
+	}
+
+	private function renderPage( array $query, Authority $viewer ): Document {
+		$context = new RequestContext();
+		$context->setRequest( new FauxRequest( $query ) );
+		$context->setAuthority( $viewer );
+		$context->setLanguage( 'qqx' );
+		$context->setTitle( SpecialPage::getTitleFor( 'AbuseReview' ) );
+		$services = $this->getServiceContainer();
+		$pager = new FlaggedAccountsPager(
+			$context,
+			$services->getLinkRenderer(),
+			$this->dbProvider,
+			$services->getLinkBatchFactory(),
+			$this->caseLookup,
+			$services->get( 'WikimediaAntiAbuseAbuseReviewCaseUserLookup' ),
+			$services->get( 'WikimediaAntiAbuseAbuseReviewEnabledTagsProvider' )
+		);
+
+		return DOMUtils::parseHTML( $pager->getFullOutput()->getContentHolderText() );
+	}
+
+	/** @return array<int,string> */
+	private function getShownAccounts( Document $page ): array {
+		$accounts = [];
+		foreach ( DOMCompat::querySelectorAll( $page, 'tbody tr[data-case-id]' ) as $row ) {
+			$accounts[(int)DOMCompat::getAttribute( $row, 'data-case-id' )] =
+				$this->assertSelectorMatchesOneElementInNode( $row, '.mw-userlink' )->textContent;
+		}
+
+		return $accounts;
+	}
+}

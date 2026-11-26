@@ -72,6 +72,16 @@ class AbuseReviewPagerNavigationBuilderTest extends MediaWikiIntegrationTestCase
 		);
 	}
 
+	public function testGetLimitFormWithoutFilterButton(): void {
+		$navBuilder = $this->initializeNavBuilder( 0, isFilterShown: false );
+		$actualLimitForm = DOMUtils::parseHTML( $navBuilder->getLimitForm() );
+
+		$this->assertSelectorMatchesOneElementInNode( $actualLimitForm, '.cdx-table-pager__limit-form' );
+		$this->assertNull(
+			DOMCompat::querySelector( $actualLimitForm, '.mw-wikimediaantiabuse-abuse-review-filter-button' )
+		);
+	}
+
 	public function testGetHiddenFields(): void {
 		$navBuilder = $this->initializeNavBuilder(
 			0,
@@ -125,12 +135,14 @@ class AbuseReviewPagerNavigationBuilderTest extends MediaWikiIntegrationTestCase
 
 	private function initializeNavBuilder(
 		int $numberOfFiltersApplied,
-		array $queryValues = []
+		array $queryValues = [],
+		bool $isFilterShown = true
 	): AbuseReviewPagerNavigationBuilder {
 		return new AbuseReviewPagerNavigationBuilder(
 			RequestContext::getMain(),
 			$queryValues,
-			$numberOfFiltersApplied
+			$numberOfFiltersApplied,
+			$isFilterShown
 		);
 	}
 }

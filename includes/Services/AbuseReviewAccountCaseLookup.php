@@ -73,6 +73,31 @@ class AbuseReviewAccountCaseLookup {
 	}
 
 	/**
+	 * Returns the IndexPager query info for the cases that getCases() returns, without the limit and offset.
+	 *
+	 * @param AbuseReviewAccountQueue $queue
+	 * @param AbuseReviewCaseState $state
+	 * @param string[] $flags The flag tags to count; must not be empty
+	 */
+	public function getCaseQueryInfo(
+		AbuseReviewAccountQueue $queue,
+		AbuseReviewCaseState $state,
+		array $flags
+	): array {
+		$dbr = $this->dbProvider->getReplicaDatabase( self::VIRTUAL_DB_DOMAIN );
+
+		return [
+			'tables' => 'abuse_review_case',
+			'fields' => self::CASE_FIELDS,
+			'conds' => [
+				'arc_queue_id' => $queue->getId(),
+				'arc_state' => $state->value,
+				$this->newFlagThresholdCondition( $dbr, $flags ),
+			],
+		];
+	}
+
+	/**
 	 * Returns the cases of the queue that match the given filters, newest first.
 	 *
 	 * @return AbuseReviewCase[]
@@ -142,7 +167,8 @@ class AbuseReviewAccountCaseLookup {
 		);
 	}
 
-	private function newCaseFromRow( stdClass $row ): AbuseReviewCase {
+	/** Returns the case of a row with the fields that getCaseQueryInfo() selects. */
+	public function newCaseFromRow( stdClass $row ): AbuseReviewCase {
 		return new AbuseReviewCase(
 			(int)$row->arc_id,
 			(int)$row->arc_actor,

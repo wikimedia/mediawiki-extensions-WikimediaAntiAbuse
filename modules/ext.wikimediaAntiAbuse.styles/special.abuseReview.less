@@ -75,6 +75,10 @@ html {
 
 		.cdx-table__header {
 			display: block;
+
+			&:not( :has( .mw-wikimediaantiabuse-abuse-review-filter-button ) ) {
+				display: none;
+			}
 		}
 
 		.mw-wikimediaantiabuse-abuse-review-filter-button {
@@ -179,6 +183,11 @@ html {
 		left: 50%;
 		transform: translate( -50%, -50% );
 	}
+}
+
+.mw-wikimediaantiabuse-abuse-review-row > td:not( .mw-wikimediaantiabuse-abuse-review-row__cell ) {
+	padding-left: @spacing-100;
+	padding-right: @spacing-100;
 }
 
 .mw-wikimediaantiabuse-abuse-review-row {
@@ -340,6 +349,16 @@ html {
 
 		.cdx-table-pager__col--timestamp {
 			width: auto;
+		}
+
+		.mw-wikimediaantiabuse-abuse-review-row > td:not( .mw-wikimediaantiabuse-abuse-review-row__cell ) {
+			display: block;
+			width: auto;
+
+			&:not( :first-child ) {
+				border-top: 0;
+				padding-top: 0;
+			}
 		}
 
 		.mw-wikimediaantiabuse-abuse-review-row__details > summary {

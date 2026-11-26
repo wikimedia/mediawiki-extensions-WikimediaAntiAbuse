@@ -205,7 +205,9 @@ return [
 	'WikimediaAntiAbuseFlaggedAccountsTab' => static fn ( MediaWikiServices $services ) => new FlaggedAccountsTab(
 		$services->get( 'WikimediaAntiAbuseAbuseReviewAccountCaseLookup' ),
 		$services->get( 'WikimediaAntiAbuseAbuseReviewCaseUserLookup' ),
-		$services->get( 'WikimediaAntiAbuseAbuseReviewEnabledTagsProvider' )
+		$services->get( 'WikimediaAntiAbuseAbuseReviewEnabledTagsProvider' ),
+		$services->getConnectionProvider(),
+		$services->getLinkBatchFactory()
 	),
 
 	'WikimediaAntiAbuseFlaggedEditCounter' => static fn (

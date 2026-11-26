@@ -15,6 +15,7 @@ class AbuseReviewPagerNavigationBuilder extends CodexPagerNavigationBuilder {
 		private readonly IContextSource $context,
 		private readonly array $queryValues,
 		private readonly int $numberOfFiltersApplied,
+		private readonly bool $isFilterShown,
 	) {
 		parent::__construct( $this->context, $queryValues );
 	}
@@ -22,12 +23,16 @@ class AbuseReviewPagerNavigationBuilder extends CodexPagerNavigationBuilder {
 	/**
 	 * Returns the limit form for the CodexTablePager.
 	 *
-	 * This is modified to add a filters button which is hidden unless the user is using a mobile device,
-	 * so that the limit and filters buttons can be on the same line on mobile devices.
+	 * When $isFilterShown is true, this is modified to add a filters button which is hidden unless the user is
+	 * using a mobile device, so that the limit and filters buttons can be on the same line on mobile devices.
 	 *
 	 * @inheritDoc
 	 */
 	public function getLimitForm(): string {
+		if ( !$this->isFilterShown ) {
+			return parent::getLimitForm();
+		}
+
 		return parent::getLimitForm() . $this->getFilterButton() . "\n";
 	}
 

@@ -16,7 +16,7 @@ use Wikimedia\Codex\Localization\MediaWikiLocalization;
 use Wikimedia\Codex\Utility\Codex;
 
 /**
- * Base of the tables on Special:AbuseReview, with rows that expand to show details.
+ * Base of the tables on Special:AbuseReview.
  */
 abstract class AbuseReviewPager extends CodexTablePager {
 
@@ -80,13 +80,17 @@ abstract class AbuseReviewPager extends CodexTablePager {
 	abstract protected function getEmptyStateMessageKeys(): array;
 
 	/**
-	 * A `details` element cannot span table cells, so each row is one spanning cell
+	 * A `details` element cannot span table cells, so each expanding row is one spanning cell
 	 * with the columns laid out inside the row's `summary`.
 	 *
 	 * @inheritDoc
 	 */
 	public function formatRow( $row ): string {
 		$this->mCurrentRow = $row;
+		$rowContent = $this->buildRowContent( $row );
+		if ( $rowContent === null ) {
+			return parent::formatRow( $row );
+		}
 
 		$fields = array_keys( $this->getFieldNames() );
 		$columns = '';
@@ -108,7 +112,7 @@ abstract class AbuseReviewPager extends CodexTablePager {
 		$details = Html::rawElement(
 			'details',
 			$detailsAttribs,
-			Html::rawElement( 'summary', [], $columns ) . $this->buildRowContent( $row )
+			Html::rawElement( 'summary', [], $columns ) . $rowContent
 		);
 
 		return Html::rawElement(
@@ -130,8 +134,13 @@ abstract class AbuseReviewPager extends CodexTablePager {
 		return false;
 	}
 
-	/** Returns the HTML that the row shows when it is expanded. */
-	abstract protected function buildRowContent( stdClass $row ): string;
+	/** Returns the HTML that the row shows when it is expanded, or null for a plain row that does not expand. */
+	abstract protected function buildRowContent( stdClass $row ): ?string;
+
+	/** Returns whether the table shows the button that opens the filters dialog. */
+	protected function isFilterShown(): bool {
+		return true;
+	}
 
 	protected function buildFlagChip( string $tag ): string {
 		// Generates:
@@ -174,7 +183,7 @@ abstract class AbuseReviewPager extends CodexTablePager {
 	}
 
 	/**
-	 * Renders the button used to open the filters dialog along with the table caption
+	 * Renders the button used to open the filters dialog, if isFilterShown(), along with the table caption
 	 *
 	 * @inheritDoc
 	 */
@@ -188,7 +197,7 @@ abstract class AbuseReviewPager extends CodexTablePager {
 		return Html::rawElement(
 			'div',
 			[ 'class' => 'cdx-table__header' ],
-			$tableCaption . $this->getNavigationBuilder()->getFilterButton()
+			$tableCaption . ( $this->isFilterShown() ? $this->getNavigationBuilder()->getFilterButton() : '' )
 		);
 	}
 
@@ -196,7 +205,8 @@ abstract class AbuseReviewPager extends CodexTablePager {
 		$builder = new AbuseReviewPagerNavigationBuilder(
 			$this->getContext(),
 			$this->getRequest()->getValues(),
-			$this->numberOfFiltersApplied
+			$this->numberOfFiltersApplied,
+			$this->isFilterShown()
 		);
 		$builder->setNavClass( $this->getNavClass() );
 
