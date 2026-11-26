@@ -16,14 +16,10 @@ use MediaWiki\Extension\WikimediaAntiAbuse\Hooks\Handlers\ChangeTagsHandler;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewQueueLookup;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewVerdictAttributionFormatter;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewVerdictPerformerLookup;
-use MediaWiki\Extension\WikimediaAntiAbuse\Special\Navigation\AbuseReviewPagerNavigationBuilder;
 use MediaWiki\Html\Html;
 use MediaWiki\Linker\Linker;
 use MediaWiki\Linker\LinkRenderer;
-use MediaWiki\Navigation\CodexPagerNavigationBuilder;
 use MediaWiki\Page\LinkBatchFactory;
-use MediaWiki\Pager\CodexTablePager;
-use MediaWiki\Pager\IndexPager;
 use MediaWiki\Revision\MutableRevisionRecord;
 use MediaWiki\Revision\RevisionRecord;
 use MediaWiki\Revision\RevisionStore;
@@ -38,7 +34,7 @@ use Wikimedia\Codex\Localization\MediaWikiLocalization;
 use Wikimedia\Codex\Utility\Codex;
 use Wikimedia\Rdbms\IResultWrapper;
 
-class FlaggedEditsPager extends CodexTablePager {
+class FlaggedEditsPager extends AbuseReviewPager {
 
 	private const string TARGET_FIELD = 'target';
 	private const string FLAGS_FIELD = 'flags';
@@ -58,12 +54,6 @@ class FlaggedEditsPager extends CodexTablePager {
 		AbuseReviewQueueLookup::HANDLED_REASON_REVERTED =>
 			'wikimediaantiabuse-special-abuse-review-handled-reverted',
 	];
-
-	/** @var bool Whether a row has been rendered yet; used to make first row expanded by default */
-	private bool $rowRendered = false;
-
-	/** @var true Always default to paging in a descending order */
-	public $mDefaultDirection = IndexPager::DIR_DESCENDING;
 
 	/** @var string[] Formatted edit summaries, keyed by revision ID */
 	private array $formattedComments = [];
@@ -87,12 +77,13 @@ class FlaggedEditsPager extends CodexTablePager {
 		private readonly AbuseReviewVerdictPerformerLookup $verdictPerformerLookup,
 		private readonly AbuseReviewVerdictAttributionFormatter $verdictAttributionFormatter,
 		private readonly AbuseReviewQueueFilters $filters,
-		private readonly int $numberOfFiltersApplied,
+		int $numberOfFiltersApplied,
 	) {
 		parent::__construct(
 			$context->msg( 'wikimediaantiabuse-special-abuse-review-caption' )->text(),
 			$context,
-			$linkRenderer
+			$linkRenderer,
+			$numberOfFiltersApplied
 		);
 	}
 
@@ -110,89 +101,17 @@ class FlaggedEditsPager extends CodexTablePager {
 	}
 
 	/** @inheritDoc */
-	protected function getEmptyBody(): string {
-		return Html::rawElement(
-			'tr',
-			[ 'class' => 'cdx-table__table__empty-state' ],
-			Html::rawElement(
-				'td',
-				[
-					'class' => 'cdx-table__table__empty-state-content',
-					'colspan' => count( $this->getFieldNames() ),
-				],
-				$this->buildEmptyState()
-			)
-		);
+	protected function getEmptyStateMessageKeys(): array {
+		return [
+			'title' => 'wikimediaantiabuse-special-abuse-review-empty-title',
+			'description' => 'wikimediaantiabuse-special-abuse-review-empty-description',
+			'hint' => 'wikimediaantiabuse-special-abuse-review-empty-hint',
+		];
 	}
 
-	private function buildEmptyState(): string {
-		$mark = Html::element(
-			'span',
-			[ 'class' => 'mw-wikimediaantiabuse-abuse-review-empty-mark' ]
-		);
-		$heading = Html::element(
-			'strong',
-			[],
-			$this->msg( 'wikimediaantiabuse-special-abuse-review-empty-title' )->text()
-		);
-		$description = Html::element(
-			'div',
-			[],
-			$this->msg( 'wikimediaantiabuse-special-abuse-review-empty-description' )->text()
-		);
-		$hint = Html::element(
-			'div',
-			[],
-			$this->msg( 'wikimediaantiabuse-special-abuse-review-empty-hint' )->text()
-		);
-
-		return $mark . $heading . $description . $hint;
-	}
-
-	/**
-	 * A `details` element cannot span table cells, so each row is one spanning cell
-	 * with the columns laid out inside the row's `summary`.
-	 *
-	 * @inheritDoc
-	 */
-	public function formatRow( $row ): string {
-		$this->mCurrentRow = $row;
-
-		$fields = array_keys( $this->getFieldNames() );
-		$columns = '';
-		foreach ( $fields as $field ) {
-			$value = $row->$field ?? null;
-			$columns .= Html::rawElement(
-				'div',
-				$this->getCellAttrs( $field, $value ),
-				$this->formatValue( $field, $value )
-			);
-		}
-
-		$detailsAttribs = [ 'class' => 'mw-wikimediaantiabuse-abuse-review-row__details' ];
-		if ( !$this->rowRendered || $this->filters->revisionIds ) {
-			$detailsAttribs['open'] = '';
-		}
-		$this->rowRendered = true;
-
-		$details = Html::rawElement(
-			'details',
-			$detailsAttribs,
-			Html::rawElement( 'summary', [], $columns ) . $this->buildRowContent( $row )
-		);
-
-		return Html::rawElement(
-			'tr',
-			$this->getRowAttrs( $row ),
-			Html::rawElement(
-				'td',
-				[
-					'class' => 'mw-wikimediaantiabuse-abuse-review-row__cell',
-					'colspan' => count( $fields ),
-				],
-				$details
-			)
-		) . "\n";
+	/** @inheritDoc */
+	protected function isEveryRowExpanded(): bool {
+		return $this->filters->revisionIds !== [];
 	}
 
 	/**
@@ -219,7 +138,7 @@ class FlaggedEditsPager extends CodexTablePager {
 		};
 	}
 
-	private function buildRowContent( stdClass $row ): string {
+	protected function buildRowContent( stdClass $row ): string {
 		$title = Title::makeTitle( $row->namespace, $row->title );
 
 		return Html::rawElement(
@@ -325,20 +244,6 @@ class FlaggedEditsPager extends CodexTablePager {
 			[ 'class' => 'mw-wikimediaantiabuse-abuse-review-row__tags' ],
 			$this->buildFlagChip( $this->filters->abuseReviewTag )
 		) . $mountPoint;
-	}
-
-	private function buildFlagChip( string $tag ): string {
-		// Generates:
-		// * wikimediaantiabuse-special-abuse-review-flag-chip-mw-private-personal-info
-		// * wikimediaantiabuse-special-abuse-review-flag-chip-mw-private-vandalism
-		// * wikimediaantiabuse-special-abuse-review-flag-chip-mw-private-link-spam
-		$label = $this->msg( 'wikimediaantiabuse-special-abuse-review-flag-chip-' . $tag )->text();
-
-		return ( new Codex( new MediaWikiLocalization( $this->getContext() ) ) )
-			->infoChip()
-			->setStatus( 'notice' )
-			->setText( $label )
-			->getHtml();
 	}
 
 	private function buildToggle(): string {
@@ -896,22 +801,6 @@ class FlaggedEditsPager extends CodexTablePager {
 		$this->revisionIdsToLookUp = [ ...$revisionIds, ...array_filter( $parentIds ) ];
 	}
 
-	/** @inheritDoc */
-	protected function getRowClass( $row ): string {
-		return 'mw-wikimediaantiabuse-abuse-review-row';
-	}
-
-	/** @inheritDoc */
-	protected function getTableClass(): string {
-		$tableClasses = [
-			'mw-wikimediaantiabuse-abuse-review-table',
-		];
-		if ( $this->isNavigationBarShown() ) {
-			$tableClasses[] = 'mw-wikimediaantiabuse-abuse-review-table-with-navigation-bar';
-		}
-		return parent::getTableClass() . ' ' . implode( ' ', $tableClasses );
-	}
-
 	/**
 	 * Whether the row's revision is the one the page currently shows. A revision in the
 	 * archive table is one of a deleted page, which has no current revision.
@@ -952,52 +841,5 @@ class FlaggedEditsPager extends CodexTablePager {
 	/** @inheritDoc */
 	protected function isFieldSortable( $field ): bool {
 		return $field === self::TIMESTAMP_FIELD;
-	}
-
-	/**
-	 * Keep the pager bar even when everything fits on one page, so the rows-per-page
-	 * control stays available.
-	 *
-	 * @inheritDoc
-	 */
-	protected function isNavigationBarShown(): bool {
-		return $this->getNumRows() > 0;
-	}
-
-	/**
-	 * Renders the button used to open the filters dialog along with the table caption
-	 *
-	 * @inheritDoc
-	 */
-	protected function getHeader(): string {
-		$tableCaption = Html::element(
-			'div',
-			[ 'class' => 'cdx-table__header__caption', 'aria-hidden' => 'true' ],
-			$this->mCaption
-		);
-
-		return Html::rawElement(
-			'div',
-			[ 'class' => 'cdx-table__header' ],
-			$tableCaption . $this->getNavigationBuilder()->getFilterButton()
-		);
-	}
-
-	protected function createNavigationBuilder(): CodexPagerNavigationBuilder {
-		$builder = new AbuseReviewPagerNavigationBuilder(
-			$this->getContext(),
-			$this->getRequest()->getValues(),
-			$this->numberOfFiltersApplied
-		);
-		$builder->setNavClass( $this->getNavClass() );
-		return $builder;
-	}
-
-	/**
-	 * @return AbuseReviewPagerNavigationBuilder
-	 */
-	public function getNavigationBuilder(): AbuseReviewPagerNavigationBuilder {
-		// @phan-suppress-next-line PhanTypeMismatchReturnSuperType
-		return parent::getNavigationBuilder();
 	}
 }
