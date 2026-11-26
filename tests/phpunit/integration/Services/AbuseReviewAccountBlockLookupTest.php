@@ -4,6 +4,8 @@ declare( strict_types=1 );
 
 namespace MediaWiki\Extension\WikimediaAntiAbuse\Tests\Integration\Services;
 
+use CentralAuthTestUser;
+use MediaWiki\Extension\CentralAuth\User\CentralAuthUser;
 use MediaWiki\Extension\WikimediaAntiAbuse\Tests\Integration\AbuseReviewGlobalLockTestTrait;
 use MediaWiki\MainConfigNames;
 use MediaWikiIntegrationTestCase;
@@ -61,18 +63,26 @@ class AbuseReviewAccountBlockLookupTest extends MediaWikiIntegrationTestCase {
 		);
 	}
 
-	public function testGetBlockedUserIdsWithAGlobalLock(): void {
+	public function testGetBlockedUserIdsWithGlobalLockOrSuppression(): void {
 		$this->markTestSkippedIfExtensionNotLoaded( 'CentralAuth' );
-		$user = $this->getMutableTestUser()->getUser();
-		$unlockedUser = $this->getMutableTestUser()->getUser();
-		$this->createGlobalAccount( $user, true );
-		$this->createGlobalAccount( $unlockedUser, false );
+		$lockedUser = $this->getMutableTestUser()->getUser();
+		$suppressedUser = $this->getMutableTestUser()->getUser();
+		$plainUser = $this->getMutableTestUser()->getUser();
+		$unattachedUser = $this->getMutableTestUser()->getUser();
+		$this->createGlobalAccount( $lockedUser, true );
+		$this->createGlobalAccount( $suppressedUser, false, CentralAuthUser::HIDDEN_LEVEL_SUPPRESSED );
+		$this->createGlobalAccount( $plainUser, false );
+		( new CentralAuthTestUser(
+			$unattachedUser->getName(),
+			'password',
+			[ 'gu_hidden_level' => CentralAuthUser::HIDDEN_LEVEL_SUPPRESSED ]
+		) )->save( $this->getDb() );
 
 		$accountBlockLookup = $this->getServiceContainer()->get( 'WikimediaAntiAbuseAbuseReviewAccountBlockLookup' );
-		$this->assertSame(
-			[ $user->getId() ],
-			$accountBlockLookup->getBlockedUserIds( [ $user, $unlockedUser ] ),
-			'The lookup returns the ID of a globally locked user, and no other ID'
+		$this->assertArrayEquals(
+			[ $lockedUser->getId(), $suppressedUser->getId() ],
+			$accountBlockLookup->getBlockedUserIds( [ $lockedUser, $suppressedUser, $plainUser, $unattachedUser ] ),
+			message: 'The lookup returns the IDs of the users whose attached global account is locked or suppressed'
 		);
 	}
 

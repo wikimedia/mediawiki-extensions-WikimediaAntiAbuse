@@ -33,7 +33,8 @@ class AbuseReviewAccountBlockLookup {
 	}
 
 	/**
-	 * Returns the IDs of the users that have an active sitewide block, local or global, or a global lock.
+	 * Returns the IDs of the users that have an active sitewide block, local or global,
+	 * or a global lock or suppression.
 	 * Partial blocks do not count.
 	 *
 	 * @param UserIdentity[] $users
@@ -51,13 +52,14 @@ class AbuseReviewAccountBlockLookup {
 				$blockedUserIds[] = $blockedUser->getId();
 			}
 		}
-		$blockedUserIds = array_merge( $blockedUserIds, $this->getGloballyLockedUserIds( $users ) );
+		$blockedUserIds = array_merge( $blockedUserIds, $this->getGloballyLockedOrSuppressedUserIds( $users ) );
 
 		return array_values( array_unique( $blockedUserIds ) );
 	}
 
 	/**
-	 * Returns whether the user has an active indefinite sitewide block, local or global, or a global lock.
+	 * Returns whether the user has an active indefinite sitewide block, local or global,
+	 * or a global lock or suppression.
 	 */
 	public function isIndefinitelyBlocked( UserIdentity $user ): bool {
 		foreach ( $this->getBlocks( [ $user ] ) as $block ) {
@@ -66,7 +68,7 @@ class AbuseReviewAccountBlockLookup {
 			}
 		}
 
-		return $this->getGloballyLockedUserIds( [ $user ] ) !== [];
+		return $this->getGloballyLockedOrSuppressedUserIds( [ $user ] ) !== [];
 	}
 
 	/**
@@ -108,32 +110,35 @@ class AbuseReviewAccountBlockLookup {
 	}
 
 	/**
-	 * Returns the local IDs of the users whose attached global account is locked.
+	 * Returns the local IDs of the users whose attached global account is locked or suppressed.
 	 *
 	 * @param UserIdentity[] $users
 	 * @return int[]
 	 */
-	private function getGloballyLockedUserIds( array $users ): array {
+	private function getGloballyLockedOrSuppressedUserIds( array $users ): array {
 		if ( !$this->globalUserSelectQueryBuilderFactory ) {
 			return [];
 		}
 
 		$userNames = [];
+		$userIdsByName = [];
 		foreach ( $users as $user ) {
 			$userNames[] = $user->getName();
+			$userIdsByName[$user->getName()] = $user->getId();
 		}
 
-		$lockedUsers = $this->globalUserSelectQueryBuilderFactory->newGlobalUserSelectQueryBuilder()
+		$centralUsers = $this->globalUserSelectQueryBuilderFactory->newGlobalUserSelectQueryBuilder()
 			->whereUserNames( $userNames )
-			->whereLocked( true )
 			->caller( __METHOD__ )
-			->fetchLocalUserIdentities();
+			->fetchCentralAuthUsers();
 
-		$lockedUserIds = [];
-		foreach ( $lockedUsers as $lockedUser ) {
-			$lockedUserIds[] = $lockedUser->getId();
+		$lockedOrSuppressedUserIds = [];
+		foreach ( $centralUsers as $centralUser ) {
+			if ( $centralUser->isAttached() && ( $centralUser->isLocked() || $centralUser->isSuppressed() ) ) {
+				$lockedOrSuppressedUserIds[] = $userIdsByName[$centralUser->getName()];
+			}
 		}
 
-		return $lockedUserIds;
+		return $lockedOrSuppressedUserIds;
 	}
 }

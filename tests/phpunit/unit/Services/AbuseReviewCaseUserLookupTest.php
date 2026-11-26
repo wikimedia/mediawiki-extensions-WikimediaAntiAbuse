@@ -5,9 +5,13 @@ declare( strict_types=1 );
 namespace MediaWiki\Extension\WikimediaAntiAbuse\Tests\Unit\Services;
 
 use MediaWiki\Extension\WikimediaAntiAbuse\Hooks\Handlers\ChangeTagsHandler;
+use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountBlockLookup;
+use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountCaseLookup;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewCaseUserLookup;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewEnabledTagsProvider;
 use MediaWiki\Tests\Unit\Permissions\MockAuthorityTrait;
+use MediaWiki\User\ActorNormalization;
+use MediaWiki\User\UserIdentityLookup;
 use MediaWikiUnitTestCase;
 use PHPUnit\Framework\MockObject\MockObject;
 
@@ -40,7 +44,14 @@ class AbuseReviewCaseUserLookupTest extends MediaWikiUnitTestCase {
 			->with( $viewer )
 			->willReturn( $viewableFlags );
 
-		$caseUserLookup = new AbuseReviewCaseUserLookup( $isQueueEnabled, $this->enabledTagsProvider );
+		$caseUserLookup = new AbuseReviewCaseUserLookup(
+			$isQueueEnabled,
+			$this->createNoOpMock( UserIdentityLookup::class ),
+			$this->createNoOpMock( ActorNormalization::class ),
+			$this->createNoOpMock( AbuseReviewAccountBlockLookup::class ),
+			$this->createNoOpMock( AbuseReviewAccountCaseLookup::class ),
+			$this->enabledTagsProvider
+		);
 
 		$this->assertSame(
 			$expectedCanView,

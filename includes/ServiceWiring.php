@@ -82,6 +82,10 @@ return [
 		MediaWikiServices $services
 	) => new AbuseReviewCaseUserLookup(
 		(bool)$services->getMainConfig()->get( 'WikimediaAntiAbuseEnableFlaggedAccountsQueue' ),
+		$services->getUserIdentityLookup(),
+		$services->getActorNormalization(),
+		$services->get( 'WikimediaAntiAbuseAbuseReviewAccountBlockLookup' ),
+		$services->get( 'WikimediaAntiAbuseAbuseReviewAccountCaseLookup' ),
 		$services->get( 'WikimediaAntiAbuseAbuseReviewEnabledTagsProvider' )
 	),
 
