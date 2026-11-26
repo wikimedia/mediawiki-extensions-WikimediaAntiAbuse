@@ -4,8 +4,10 @@ declare( strict_types=1 );
 
 namespace MediaWiki\Extension\WikimediaAntiAbuse\Services;
 
+use MediaWiki\ChangeTags\ChangeTagsStore;
 use MediaWiki\Config\ServiceOptions;
 use MediaWiki\Extension\WikimediaAntiAbuse\Hooks\Handlers\ChangeTagsHandler;
+use MediaWiki\Permissions\Authority;
 
 class AbuseReviewEnabledTagsProvider {
 
@@ -17,7 +19,8 @@ class AbuseReviewEnabledTagsProvider {
 	];
 
 	public function __construct(
-		private readonly ServiceOptions $options
+		private readonly ServiceOptions $options,
+		private readonly ChangeTagsStore $changeTagsStore
 	) {
 		$this->options->assertRequiredOptions( self::CONSTRUCTOR_OPTIONS );
 	}
@@ -42,6 +45,15 @@ class AbuseReviewEnabledTagsProvider {
 		}
 
 		return $enabledReviewableTags;
+	}
+
+	/**
+	 * Returns the enabled reviewable tags that the viewer can see.
+	 *
+	 * @return string[]
+	 */
+	public function getViewableReviewableTags( Authority $viewer ): array {
+		return $this->changeTagsStore->filterViewableTags( $this->getEnabledReviewableTags(), $viewer );
 	}
 
 	/**

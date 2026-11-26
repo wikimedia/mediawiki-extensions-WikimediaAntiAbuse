@@ -11,6 +11,7 @@ use MediaWiki\Extension\WikimediaAntiAbuse\Notifications\PersonalInfoFlagUserLoc
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountBlockLookup;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountCaseLookup;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountCaseManager;
+use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewCaseUserLookup;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewEnabledTagsProvider;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewInstrumentationClient;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewQueueLookup;
@@ -77,13 +78,21 @@ return [
 		$services->getActorNormalization()
 	),
 
+	'WikimediaAntiAbuseAbuseReviewCaseUserLookup' => static fn (
+		MediaWikiServices $services
+	) => new AbuseReviewCaseUserLookup(
+		(bool)$services->getMainConfig()->get( 'WikimediaAntiAbuseEnableFlaggedAccountsQueue' ),
+		$services->get( 'WikimediaAntiAbuseAbuseReviewEnabledTagsProvider' )
+	),
+
 	'WikimediaAntiAbuseAbuseReviewEnabledTagsProvider' => static fn (
 		MediaWikiServices $services
 	) => new AbuseReviewEnabledTagsProvider(
 		new ServiceOptions(
 			AbuseReviewEnabledTagsProvider::CONSTRUCTOR_OPTIONS,
 			$services->getMainConfig()
-		)
+		),
+		$services->getChangeTagsStore()
 	),
 
 	'WikimediaAntiAbuseAbuseReviewInstrumentationClient' => static function (

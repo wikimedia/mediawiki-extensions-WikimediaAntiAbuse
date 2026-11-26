@@ -4,8 +4,10 @@ declare( strict_types=1 );
 
 namespace MediaWiki\Extension\WikimediaAntiAbuse\Tests\Unit\Services;
 
+use MediaWiki\ChangeTags\ChangeTagsStore;
 use MediaWiki\Config\ServiceOptions;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewEnabledTagsProvider;
+use MediaWiki\Tests\Unit\Permissions\MockAuthorityTrait;
 use MediaWikiUnitTestCase;
 
 /**
@@ -13,10 +15,13 @@ use MediaWikiUnitTestCase;
  */
 class AbuseReviewEnabledTagsProviderTest extends MediaWikiUnitTestCase {
 
+	use MockAuthorityTrait;
+
 	private function getObjectUnderTest(
 		bool $personalInfoTagEnabled,
 		bool $vandalismTagEnabled,
-		bool $linkSpamTagEnabled
+		bool $linkSpamTagEnabled,
+		?ChangeTagsStore $changeTagsStore = null
 	): AbuseReviewEnabledTagsProvider {
 		return new AbuseReviewEnabledTagsProvider(
 			new ServiceOptions(
@@ -26,7 +31,8 @@ class AbuseReviewEnabledTagsProviderTest extends MediaWikiUnitTestCase {
 					'WikimediaAntiAbuseEnableVandalismTag' => $vandalismTagEnabled,
 					'WikimediaAntiAbuseEnableLinkSpamTag' => $linkSpamTagEnabled,
 				]
-			)
+			),
+			$changeTagsStore ?? $this->createNoOpMock( ChangeTagsStore::class )
 		);
 	}
 
@@ -154,5 +160,17 @@ class AbuseReviewEnabledTagsProviderTest extends MediaWikiUnitTestCase {
 				],
 			],
 		];
+	}
+
+	public function testGetViewableReviewableTags(): void {
+		$viewer = $this->mockRegisteredNullAuthority();
+		$changeTagsStore = $this->createMock( ChangeTagsStore::class );
+		$changeTagsStore->expects( $this->once() )
+			->method( 'filterViewableTags' )
+			->with( [ 'mw-private-personal-info', 'mw-private-vandalism', 'mw-private-link-spam' ], $viewer )
+			->willReturn( [ 'mw-private-vandalism' ] );
+
+		$provider = $this->getObjectUnderTest( true, true, true, $changeTagsStore );
+		$this->assertSame( [ 'mw-private-vandalism' ], $provider->getViewableReviewableTags( $viewer ) );
 	}
 }

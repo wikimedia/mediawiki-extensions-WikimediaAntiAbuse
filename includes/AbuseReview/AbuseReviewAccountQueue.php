@@ -16,4 +16,16 @@ enum AbuseReviewAccountQueue: string {
 			self::FLAGGED_ACCOUNTS => 1,
 		};
 	}
+
+	/**
+	 * Returns the rights that a user needs to see the queue.
+	 *
+	 * @return string[]
+	 */
+	public function getViewRights(): array {
+		return match ( $this ) {
+			// The flag counts include edits on deleted pages.
+			self::FLAGGED_ACCOUNTS => [ 'block', 'deletedhistory' ],
+		};
+	}
 }

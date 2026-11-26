@@ -20,6 +20,13 @@ class AbuseReviewAccountQueueTest extends MediaWikiUnitTestCase {
 		);
 	}
 
+	public function testGetViewRightsOfFlaggedAccountsQueue(): void {
+		$this->assertSame(
+			[ 'block', 'deletedhistory' ],
+			AbuseReviewAccountQueue::FLAGGED_ACCOUNTS->getViewRights()
+		);
+	}
+
 	public function testGetIdIsUniqueForEachQueue(): void {
 		$ids = [];
 		foreach ( AbuseReviewAccountQueue::cases() as $queue ) {
