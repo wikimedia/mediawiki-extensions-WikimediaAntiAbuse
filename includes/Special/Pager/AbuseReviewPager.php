@@ -142,12 +142,17 @@ abstract class AbuseReviewPager extends CodexTablePager {
 		return true;
 	}
 
-	protected function buildFlagChip( string $tag ): string {
+	protected function buildFlagChip( string $tag, ?int $count = null ): string {
 		// Generates:
 		// * wikimediaantiabuse-special-abuse-review-flag-chip-mw-private-personal-info
 		// * wikimediaantiabuse-special-abuse-review-flag-chip-mw-private-vandalism
 		// * wikimediaantiabuse-special-abuse-review-flag-chip-mw-private-link-spam
 		$label = $this->msg( 'wikimediaantiabuse-special-abuse-review-flag-chip-' . $tag )->text();
+		if ( $count !== null ) {
+			$label = $this->msg( 'wikimediaantiabuse-special-abuse-review-flag-count', $label )
+				->numParams( $count )
+				->text();
+		}
 
 		return ( new Codex( new MediaWikiLocalization( $this->getContext() ) ) )
 			->infoChip()

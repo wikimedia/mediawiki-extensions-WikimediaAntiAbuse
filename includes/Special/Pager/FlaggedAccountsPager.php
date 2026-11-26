@@ -25,6 +25,7 @@ use Wikimedia\Rdbms\IResultWrapper;
 class FlaggedAccountsPager extends AbuseReviewPager {
 
 	private const string TARGET_FIELD = 'target';
+	private const string FLAGS_FIELD = 'flags';
 	private const string TIMESTAMP_FIELD = 'timestamp';
 
 	/** @var string[] */
@@ -32,6 +33,9 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 
 	/** @var array<int,UserIdentity> */
 	private array $usersByActorId = [];
+
+	/** @var array<int,array<string,int>> */
+	private array $flagCountsByCaseId = [];
 
 	private bool $readLimitReached = false;
 
@@ -60,6 +64,8 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 		return [
 			self::TARGET_FIELD =>
 				$this->msg( 'wikimediaantiabuse-special-abuse-review-flagged-accounts-heading-account' )->text(),
+			self::FLAGS_FIELD =>
+				$this->msg( 'wikimediaantiabuse-special-abuse-review-flagged-accounts-heading-flags' )->text(),
 			self::TIMESTAMP_FIELD =>
 				$this->msg( 'wikimediaantiabuse-special-abuse-review-flagged-accounts-heading-timestamp' )->text(),
 		];
@@ -82,11 +88,23 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 		return match ( $name ) {
 			self::TARGET_FIELD => $this->getLinkRenderer()->makeUserLink( $user, $this->getContext() )
 				. Linker::userToolLinks( $user->getId(), $user->getName() ),
+			self::FLAGS_FIELD => $this->buildFlags( (int)$row->arc_id ),
 			self::TIMESTAMP_FIELD => htmlspecialchars(
 				$this->getLanguage()->userTimeAndDate( $row->arc_updated_timestamp, $this->getUser() )
 			),
 			default => throw new InvalidArgumentException( "Unable to format $name" ),
 		};
+	}
+
+	private function buildFlags( int $caseId ): string {
+		$flagCounts = $this->flagCountsByCaseId[$caseId];
+		arsort( $flagCounts );
+		$chips = '';
+		foreach ( $flagCounts as $flag => $count ) {
+			$chips .= $this->buildFlagChip( $flag, $count );
+		}
+
+		return Html::rawElement( 'span', [ 'class' => 'mw-wikimediaantiabuse-abuse-review-row__tags' ], $chips );
 	}
 
 	protected function buildRowContent( stdClass $row ): ?string {
@@ -161,6 +179,7 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 		}
 		$shownCases = $this->caseUserLookup->getShownCases( $cases, $this->getAuthority() );
 		$this->usersByActorId += $shownCases->usersByActorId;
+		$this->flagCountsByCaseId += $shownCases->flagCountsByCaseId;
 
 		$shownRows = [];
 		foreach ( $shownCases->cases as $case ) {

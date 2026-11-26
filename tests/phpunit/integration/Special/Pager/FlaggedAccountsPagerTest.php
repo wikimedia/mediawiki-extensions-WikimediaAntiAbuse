@@ -173,6 +173,26 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 		);
 	}
 
+	public function testShowsViewableFlagCounts(): void {
+		$this->overrideConfigValue( 'WikimediaAntiAbuseEnablePersonalInfoTag', true );
+		$this->openCase( '20261101000000', self::VANDALISM_FLAGS + [
+			FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . ChangeTagsHandler::PERSONAL_INFO_TAG => 2,
+		] );
+		$chip = '(wikimediaantiabuse-special-abuse-review-flag-count: '
+			. '(wikimediaantiabuse-special-abuse-review-flag-chip-mw-private-%s), %d)';
+
+		$this->assertSame(
+			[ sprintf( $chip, 'vandalism', 3 ) ],
+			$this->getFlagChips( [ 'abusereview-vandalism-alpha-tester' ] ),
+			'The vandalism viewer sees only the vandalism count'
+		);
+		$this->assertSame(
+			[ sprintf( $chip, 'vandalism', 3 ), sprintf( $chip, 'personal-info', 2 ) ],
+			$this->getFlagChips( [ 'abusereview-vandalism-alpha-tester', 'viewsuppressed' ] ),
+			'The suppressor sees both counts, largest first'
+		);
+	}
+
 	public function testEmptyForViewerWithoutFlags(): void {
 		$this->assertSame(
 			'(wikimediaantiabuse-special-abuse-review-flagged-accounts-empty-title)',
@@ -222,5 +242,16 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 		}
 
 		return $accounts;
+	}
+
+	/** @return string[] */
+	private function getFlagChips( array $rights ): array {
+		$page = $this->renderPage( [], $this->mockRegisteredAuthorityWithPermissions( $rights ) );
+		$chips = [];
+		foreach ( DOMCompat::querySelectorAll( $page, 'tbody .cdx-info-chip__text' ) as $chip ) {
+			$chips[] = $chip->textContent;
+		}
+
+		return $chips;
 	}
 }
