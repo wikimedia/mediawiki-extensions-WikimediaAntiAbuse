@@ -37,9 +37,6 @@ class RecountFlaggedEditsJob extends Job {
 
 	public const string TYPE = 'wikimediaAntiAbuseRecountFlaggedEdits';
 
-	/** The number of flagged edits that an account needs to open or update its case. */
-	private const int FLAGGED_EDIT_THRESHOLD = 3;
-
 	/** Flags on edits older than this number of days do not count. */
 	private const int MAX_FLAGGED_EDIT_AGE_DAYS = 30;
 
@@ -150,7 +147,7 @@ class RecountFlaggedEditsJob extends Job {
 			$countStart
 		);
 
-		if ( array_sum( $counts ) < self::FLAGGED_EDIT_THRESHOLD ) {
+		if ( array_sum( $counts ) < FlaggedAccountCaseProperties::FLAGGED_EDIT_THRESHOLD ) {
 			return null;
 		}
 

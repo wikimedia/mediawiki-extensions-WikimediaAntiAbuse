@@ -8,10 +8,14 @@ use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewAccountQueue;
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewCase;
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewCaseOffset;
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewCaseState;
+use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\FlaggedAccountCaseProperties;
 use MediaWiki\User\ActorNormalization;
 use MediaWiki\User\UserIdentity;
 use stdClass;
 use Wikimedia\Rdbms\IConnectionProvider;
+use Wikimedia\Rdbms\IExpression;
+use Wikimedia\Rdbms\IReadableDatabase;
+use Wikimedia\Rdbms\RawSQLExpression;
 use Wikimedia\Rdbms\SelectQueryBuilder;
 use Wikimedia\Timestamp\ConvertibleTimestamp;
 use Wikimedia\Timestamp\TimestampFormat;
@@ -45,23 +49,31 @@ class AbuseReviewAccountCaseLookup {
 	}
 
 	/**
-	 * Returns the cases in the given state of the queue, the most recently updated case first. If an offset is
-	 * given, starts at the offset case.
+	 * Returns the cases of the queue in the given state with enough flags of the given types, newest first.
 	 *
+	 * @param AbuseReviewAccountQueue $queue
+	 * @param AbuseReviewCaseState $state
+	 * @param string[] $flags The flag tags to count
+	 * @param int $limit
+	 * @param AbuseReviewCaseOffset|null $offset
 	 * @return AbuseReviewCase[]
 	 */
 	public function getCases(
 		AbuseReviewAccountQueue $queue,
 		AbuseReviewCaseState $state,
+		array $flags,
 		int $limit,
 		?AbuseReviewCaseOffset $offset
 	): array {
-		return $this->fetchCases( $queue, $limit, state: $state, offset: $offset );
+		if ( !$flags ) {
+			return [];
+		}
+
+		return $this->fetchCases( $queue, $limit, state: $state, offset: $offset, flags: $flags );
 	}
 
 	/**
-	 * Returns the cases in the queue, the most recently updated case first. If an actor ID or a state is given,
-	 * returns only the cases of the actor or in the state. If an offset is given, starts at the offset case.
+	 * Returns the cases of the queue that match the given filters, newest first.
 	 *
 	 * @return AbuseReviewCase[]
 	 */
@@ -70,7 +82,8 @@ class AbuseReviewAccountCaseLookup {
 		int $limit,
 		?int $actorId = null,
 		?AbuseReviewCaseState $state = null,
-		?AbuseReviewCaseOffset $offset = null
+		?AbuseReviewCaseOffset $offset = null,
+		?array $flags = null
 	): array {
 		$dbr = $this->dbProvider->getReplicaDatabase( self::VIRTUAL_DB_DOMAIN );
 		$queryBuilder = $dbr->newSelectQueryBuilder()
@@ -92,6 +105,9 @@ class AbuseReviewAccountCaseLookup {
 				'arc_id' => $offset->id,
 			] ) );
 		}
+		if ( $flags !== null ) {
+			$queryBuilder->andWhere( $this->newFlagThresholdCondition( $dbr, $flags ) );
+		}
 
 		$cases = [];
 		foreach ( $queryBuilder->fetchResultSet() as $row ) {
@@ -99,6 +115,31 @@ class AbuseReviewAccountCaseLookup {
 		}
 
 		return $cases;
+	}
+
+	/**
+	 * Returns the condition that the counts of the given flags reach the threshold.
+	 *
+	 * @param IReadableDatabase $dbr
+	 * @param string[] $flags
+	 */
+	private function newFlagThresholdCondition( IReadableDatabase $dbr, array $flags ): IExpression {
+		$countPropertyNames = [];
+		foreach ( $flags as $flag ) {
+			$countPropertyNames[] = FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . $flag;
+		}
+		// A correlated subquery keeps the index order, so the query stops at the limit.
+		$flagCountSumSql = $dbr->newSelectQueryBuilder()
+			->select( 'SUM(arcp_value)' )
+			->from( 'abuse_review_case_property' )
+			->where( 'arcp_case_id = arc_id' )
+			->andWhere( [ 'arcp_name' => $countPropertyNames ] )
+			->caller( __METHOD__ )
+			->getSQL();
+
+		return new RawSQLExpression(
+			'(' . $flagCountSumSql . ') >= ' . FlaggedAccountCaseProperties::FLAGGED_EDIT_THRESHOLD
+		);
 	}
 
 	private function newCaseFromRow( stdClass $row ): AbuseReviewCase {

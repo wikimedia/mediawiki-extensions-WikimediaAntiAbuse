@@ -8,6 +8,8 @@ use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewAccountQueue;
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewCase;
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewCaseOffset;
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewCaseState;
+use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\FlaggedAccountCaseProperties;
+use MediaWiki\Extension\WikimediaAntiAbuse\Hooks\Handlers\ChangeTagsHandler;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountCaseLookup;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountCaseManager;
 use MediaWiki\User\UserIdentityValue;
@@ -98,17 +100,27 @@ class AbuseReviewAccountCaseLookupTest extends MediaWikiIntegrationTestCase {
 	/** @dataProvider provideGetCases */
 	public function testGetCases(
 		AbuseReviewCaseState $state,
+		array $flags,
 		int $limit,
 		string|null $offsetFixture,
 		array $expectedFixtures
 	): void {
+		$countPrefix = FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX;
+		$vandalismCounts = [ $countPrefix . ChangeTagsHandler::VANDALISM_TAG => 3 ];
 		$cases = [
-			'tiedFirst' => $this->openCaseAt( '20261102000000' ),
-			'tiedSecond' => $this->openCaseAt( '20261102000000' ),
-			'oldest' => $this->openCaseAt( '20261101000000' ),
-			'handled' => $this->openCaseAt( '20261103000000', AbuseReviewCaseState::HANDLED ),
+			'tiedFirst' => $this->openCaseAt( '20261102000000', properties: $vandalismCounts ),
+			'tiedSecond' => $this->openCaseAt( '20261102000000', properties: $vandalismCounts ),
+			'oldest' => $this->openCaseAt( '20261101000000', properties: $vandalismCounts ),
+			'handled' => $this->openCaseAt( '20261103000000', AbuseReviewCaseState::HANDLED, $vandalismCounts ),
+			'vandalismAndLinkSpam' => $this->openCaseAt( '20261104000000', properties: [
+				$countPrefix . ChangeTagsHandler::VANDALISM_TAG => 2,
+				$countPrefix . ChangeTagsHandler::LINK_SPAM_TAG => 1,
+			] ),
+			'personalInfo' => $this->openCaseAt( '20261105000000', properties: [
+				$countPrefix . ChangeTagsHandler::PERSONAL_INFO_TAG => 3,
+			] ),
 		];
-		$otherQueueCase = $this->openCaseAt( '20261103000000' );
+		$otherQueueCase = $this->openCaseAt( '20261103000000', properties: $vandalismCounts );
 		$this->getDb()->newUpdateQueryBuilder()
 			->update( 'abuse_review_case' )
 			->set( [ 'arc_queue_id' => self::OTHER_QUEUE_ID ] )
@@ -125,8 +137,9 @@ class AbuseReviewAccountCaseLookupTest extends MediaWikiIntegrationTestCase {
 
 		$this->assertEquals(
 			$expectedCases,
-			$this->caseLookup->getCases( self::QUEUE, $state, $limit, $offset ),
-			'The lookup returns the cases of the queue in the state, most recently updated first, from the offset'
+			$this->caseLookup->getCases( self::QUEUE, $state, $flags, $limit, $offset ),
+			'The lookup returns the cases of the queue in the state whose counts of the given flags add up to 3 '
+				. 'or more, most recently updated first, from the offset'
 		);
 	}
 
@@ -134,21 +147,45 @@ class AbuseReviewAccountCaseLookupTest extends MediaWikiIntegrationTestCase {
 		return [
 			'Handled cases' => [
 				'state' => AbuseReviewCaseState::HANDLED,
+				'flags' => [ ChangeTagsHandler::VANDALISM_TAG ],
 				'limit' => 10,
 				'offsetFixture' => null,
 				'expectedFixtures' => [ 'handled' ],
 			],
 			'Open cases up to the limit' => [
 				'state' => AbuseReviewCaseState::OPEN,
+				'flags' => [ ChangeTagsHandler::VANDALISM_TAG ],
 				'limit' => 2,
 				'offsetFixture' => null,
 				'expectedFixtures' => [ 'tiedSecond', 'tiedFirst' ],
 			],
 			'Open cases from an offset that has the time of another case' => [
 				'state' => AbuseReviewCaseState::OPEN,
+				'flags' => [ ChangeTagsHandler::VANDALISM_TAG ],
 				'limit' => 10,
 				'offsetFixture' => 'tiedFirst',
 				'expectedFixtures' => [ 'tiedFirst', 'oldest' ],
+			],
+			'Open cases whose counts of two given flags add up to 3' => [
+				'state' => AbuseReviewCaseState::OPEN,
+				'flags' => [ ChangeTagsHandler::VANDALISM_TAG, ChangeTagsHandler::LINK_SPAM_TAG ],
+				'limit' => 10,
+				'offsetFixture' => null,
+				'expectedFixtures' => [ 'vandalismAndLinkSpam', 'tiedSecond', 'tiedFirst', 'oldest' ],
+			],
+			'Open cases with 3 flags of the given flag, without the cases with 3 flags of another flag' => [
+				'state' => AbuseReviewCaseState::OPEN,
+				'flags' => [ ChangeTagsHandler::PERSONAL_INFO_TAG ],
+				'limit' => 10,
+				'offsetFixture' => null,
+				'expectedFixtures' => [ 'personalInfo' ],
+			],
+			'No flags' => [
+				'state' => AbuseReviewCaseState::OPEN,
+				'flags' => [],
+				'limit' => 10,
+				'offsetFixture' => null,
+				'expectedFixtures' => [],
 			],
 		];
 	}

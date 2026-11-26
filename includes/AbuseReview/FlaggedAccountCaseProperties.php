@@ -5,9 +5,12 @@ declare( strict_types=1 );
 namespace MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview;
 
 /**
- * Holds the names of the properties of the cases in the Flagged accounts queue.
+ * Holds the names of the properties of the cases in the Flagged accounts queue, and the flag threshold.
  */
 final class FlaggedAccountCaseProperties {
+
+	/** The number of flagged edits that an account needs to open or update its case. */
+	public const int FLAGGED_EDIT_THRESHOLD = 3;
 
 	/** Followed by a change tag, the name of the property that holds the number of flagged edits with that tag. */
 	public const string FLAGGED_EDIT_COUNT_PREFIX = 'flagged_edit_count:';
