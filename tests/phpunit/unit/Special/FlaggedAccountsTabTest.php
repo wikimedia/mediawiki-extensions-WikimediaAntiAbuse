@@ -16,6 +16,7 @@ use MediaWiki\Extension\WikimediaAntiAbuse\Special\FlaggedAccountsTab;
 use MediaWiki\Page\LinkBatchFactory;
 use MediaWiki\Tests\Unit\Permissions\MockAuthorityTrait;
 use MediaWikiUnitTestCase;
+use Psr\Log\NullLogger;
 use Wikimedia\Rdbms\IConnectionProvider;
 
 /**
@@ -55,7 +56,8 @@ class FlaggedAccountsTabTest extends MediaWikiUnitTestCase {
 			$caseUserLookup,
 			$enabledTagsProvider,
 			$this->createNoOpMock( IConnectionProvider::class ),
-			$this->createNoOpMock( LinkBatchFactory::class )
+			$this->createNoOpMock( LinkBatchFactory::class ),
+			new NullLogger()
 		);
 
 		$this->assertSame(

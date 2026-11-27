@@ -16,6 +16,7 @@ use MediaWiki\Output\OutputPage;
 use MediaWiki\Page\LinkBatchFactory;
 use MediaWiki\Parser\ParserOptions;
 use MediaWiki\Permissions\Authority;
+use Psr\Log\LoggerInterface;
 use Wikimedia\Rdbms\IConnectionProvider;
 
 /**
@@ -29,6 +30,7 @@ class FlaggedAccountsTab {
 		private readonly AbuseReviewEnabledTagsProvider $enabledTagsProvider,
 		private readonly IConnectionProvider $dbProvider,
 		private readonly LinkBatchFactory $linkBatchFactory,
+		private readonly LoggerInterface $logger,
 	) {
 	}
 
@@ -82,7 +84,8 @@ class FlaggedAccountsTab {
 			$this->linkBatchFactory,
 			$this->caseLookup,
 			$this->caseUserLookup,
-			$this->enabledTagsProvider
+			$this->enabledTagsProvider,
+			$this->logger
 		);
 		$output->addParserOutputContent(
 			$pager->getFullOutput(),

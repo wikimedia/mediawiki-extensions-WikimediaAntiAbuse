@@ -207,7 +207,8 @@ return [
 		$services->get( 'WikimediaAntiAbuseAbuseReviewCaseUserLookup' ),
 		$services->get( 'WikimediaAntiAbuseAbuseReviewEnabledTagsProvider' ),
 		$services->getConnectionProvider(),
-		$services->getLinkBatchFactory()
+		$services->getLinkBatchFactory(),
+		$services->get( 'WikimediaAntiAbuseLogger' )
 	),
 
 	'WikimediaAntiAbuseFlaggedEditCounter' => static fn (

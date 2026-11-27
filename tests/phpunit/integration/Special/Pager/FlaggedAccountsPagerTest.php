@@ -11,6 +11,7 @@ use MediaWiki\Extension\WikimediaAntiAbuse\Hooks\Handlers\ChangeTagsHandler;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountCaseLookup;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountCaseManager;
 use MediaWiki\Extension\WikimediaAntiAbuse\Special\Pager\FlaggedAccountsPager;
+use MediaWiki\Output\OutputPage;
 use MediaWiki\Permissions\Authority;
 use MediaWiki\Request\FauxRequest;
 use MediaWiki\SpecialPage\SpecialPage;
@@ -19,6 +20,7 @@ use MediaWiki\Tests\Unit\Permissions\MockAuthorityTrait;
 use MediaWiki\User\UserIdentity;
 use MediaWiki\User\UserIdentityValue;
 use MediaWikiIntegrationTestCase;
+use Psr\Log\NullLogger;
 use Wikimedia\Parsoid\Core\DOMCompat;
 use Wikimedia\Parsoid\DOM\Document;
 use Wikimedia\Parsoid\Ext\DOMUtils;
@@ -43,6 +45,7 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 	private AbuseReviewAccountCaseLookup $caseLookup;
 	private AbuseReviewAccountCaseManager $caseManager;
 	private IConnectionProvider $dbProvider;
+	private OutputPage $outputPage;
 	private Authority $viewer;
 
 	protected function setUp(): void {
@@ -94,6 +97,7 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 		] );
 
 		$firstPage = $this->renderPage( [ 'limit' => 1 ], $this->viewer );
+		$firstOutput = $this->outputPage;
 		$nextLink = DOMCompat::querySelector( $firstPage, 'a[rel="next"][href]' );
 		$this->assertNotNull( $nextLink, 'The first page links to the next page' );
 		$secondPage = $this->renderPage(
@@ -110,6 +114,62 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 			[ $this->caseLookup->getCase( $older, self::QUEUE )->id => $older->getName() ],
 			$this->getShownAccounts( $secondPage ),
 			'The next page starts right after the shown account'
+		);
+		$this->assertNull(
+			DOMCompat::querySelector( DOMUtils::parseHTML( $firstOutput->getHTML() ), '.cdx-message--warning' ),
+			'A page that skips a hidden account has no read limit warning'
+		);
+	}
+
+	public function testWarnsWhenTheReadLimitIsReached(): void {
+		$this->openCase( '20261101000000' );
+		$blockStore = $this->getServiceContainer()->getDatabaseBlockStore();
+		for ( $i = 0; $i < 20; $i++ ) {
+			$account = $this->openCase( '20261102000000' );
+			$blockStore->insertBlockWithParams( [
+				'targetUser' => $account,
+				'by' => $this->getTestSysop()->getUser(),
+			] );
+		}
+
+		$page = $this->renderPage( [ 'limit' => 1 ], $this->viewer );
+
+		$this->assertSame( [], $this->getShownAccounts( $page ), 'Ten reads of blocked accounts show no account' );
+		$this->assertSame(
+			'(wikimediaantiabuse-special-abuse-review-flagged-accounts-read-limit-warning)',
+			$this->assertSelectorMatchesOneElementInNode(
+				DOMUtils::parseHTML( $this->outputPage->getHTML() ),
+				'.cdx-message--warning'
+			)->textContent,
+			'The page warns that it stopped at the read limit'
+		);
+		$this->assertNull(
+			DOMCompat::querySelector( $page, '.cdx-table__table__empty-state' ),
+			'The page that hit the read limit has no empty state'
+		);
+	}
+
+	public function testNoWarningFromThePreviousLinkCheck(): void {
+		$shown = $this->openCase( '20261101000000' );
+		$blockStore = $this->getServiceContainer()->getDatabaseBlockStore();
+		for ( $i = 0; $i < 10; $i++ ) {
+			$account = $this->openCase( '20261102000000' );
+			$blockStore->insertBlockWithParams( [
+				'targetUser' => $account,
+				'by' => $this->getTestSysop()->getUser(),
+			] );
+		}
+
+		$page = $this->renderPage( [ 'offset' => $this->getDb()->timestamp( '20261102000000' ) ], $this->viewer );
+
+		$this->assertSame(
+			[ $this->caseLookup->getCase( $shown, self::QUEUE )->id => $shown->getName() ],
+			$this->getShownAccounts( $page ),
+			'The page lists the account below the offset'
+		);
+		$this->assertNull(
+			DOMCompat::querySelector( DOMUtils::parseHTML( $this->outputPage->getHTML() ), '.cdx-message--warning' ),
+			'Ten blocked accounts above the offset do not trigger the read limit warning'
 		);
 	}
 
@@ -137,6 +197,7 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 		$context->setAuthority( $viewer );
 		$context->setLanguage( 'qqx' );
 		$context->setTitle( SpecialPage::getTitleFor( 'AbuseReview' ) );
+		$this->outputPage = $context->getOutput();
 		$services = $this->getServiceContainer();
 		$pager = new FlaggedAccountsPager(
 			$context,
@@ -145,7 +206,8 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 			$services->getLinkBatchFactory(),
 			$this->caseLookup,
 			$services->get( 'WikimediaAntiAbuseAbuseReviewCaseUserLookup' ),
-			$services->get( 'WikimediaAntiAbuseAbuseReviewEnabledTagsProvider' )
+			$services->get( 'WikimediaAntiAbuseAbuseReviewEnabledTagsProvider' ),
+			new NullLogger()
 		);
 
 		return DOMUtils::parseHTML( $pager->getFullOutput()->getContentHolderText() );

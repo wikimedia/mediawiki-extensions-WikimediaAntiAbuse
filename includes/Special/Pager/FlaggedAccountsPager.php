@@ -11,10 +11,12 @@ use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewCaseState;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountCaseLookup;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewCaseUserLookup;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewEnabledTagsProvider;
+use MediaWiki\Html\Html;
 use MediaWiki\Linker\Linker;
 use MediaWiki\Linker\LinkRenderer;
 use MediaWiki\Page\LinkBatchFactory;
 use MediaWiki\User\UserIdentity;
+use Psr\Log\LoggerInterface;
 use stdClass;
 use Wikimedia\Rdbms\FakeResultWrapper;
 use Wikimedia\Rdbms\IConnectionProvider;
@@ -31,6 +33,8 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 	/** @var array<int,UserIdentity> */
 	private array $usersByActorId = [];
 
+	private bool $readLimitReached = false;
+
 	public function __construct(
 		IContextSource $context,
 		LinkRenderer $linkRenderer,
@@ -39,6 +43,7 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 		private readonly AbuseReviewAccountCaseLookup $caseLookup,
 		private readonly AbuseReviewCaseUserLookup $caseUserLookup,
 		AbuseReviewEnabledTagsProvider $enabledTagsProvider,
+		private readonly LoggerInterface $logger,
 	) {
 		$this->mDb = $dbProvider->getReplicaDatabase( AbuseReviewAccountCaseLookup::VIRTUAL_DB_DOMAIN );
 		parent::__construct(
@@ -120,6 +125,14 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 			$shownRows = array_merge( $shownRows, $this->getShownRows( $readRows ) );
 			$reads++;
 		}
+		if (
+			$order === $this->getQueryOrder() &&
+			$reads === AbuseReviewCaseUserLookup::MAX_CASE_READS &&
+			count( $shownRows ) < $limit &&
+			$readRows->numRows() === $limit
+		) {
+			$this->readLimitReached = true;
+		}
 
 		return new FakeResultWrapper( array_slice( $shownRows, 0, $limit ) );
 	}
@@ -155,6 +168,23 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 		}
 
 		return $shownRows;
+	}
+
+	/** @inheritDoc */
+	protected function getEmptyBody(): string {
+		return $this->readLimitReached ? '' : parent::getEmptyBody();
+	}
+
+	/** @inheritDoc */
+	protected function getHeader(): string {
+		if ( $this->readLimitReached ) {
+			$this->getOutput()->addHTML( Html::warningBox(
+				$this->msg( 'wikimediaantiabuse-special-abuse-review-flagged-accounts-read-limit-warning' )->escaped()
+			) );
+			$this->logger->warning( 'Flagged accounts page hit the read limit', [ 'limit' => $this->mLimit ] );
+		}
+
+		return parent::getHeader();
 	}
 
 	/** @inheritDoc */
