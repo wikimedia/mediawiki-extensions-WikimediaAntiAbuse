@@ -74,18 +74,30 @@ class ChangeTagsHandler implements ListDefinedTagsHook, ListRestrictedTagsHook, 
 		foreach ( $this->getEnabledTags() as $tag ) {
 			$restrictedTags[$tag] = self::TAG_VIEW_RIGHTS[$tag];
 
-			// If the vandalism queue is out of the alpha test, also allow rollbackers to see the queue
-			if (
-				!$this->config->get( 'WikimediaAntiAbuseVandalismTagInAlphaTest' ) &&
-				in_array(
-					$tag,
-					[ self::VANDALISM_TAG, self::VANDALISM_FALSE_POSITIVE_TAG, self::VANDALISM_NO_FURTHER_ACTION_TAG ],
-					true
-				)
-			) {
+			// If the queue of the tag is out of the alpha test, also let rollbackers see the queue
+			if ( $this->isTagOutOfAlphaTest( $tag ) ) {
 				$restrictedTags[$tag][] = 'rollback';
 			}
 		}
+	}
+
+	/**
+	 * Returns true if the tag is in a queue that has an alpha test and that alpha test is off.
+	 * A tag in a queue without an alpha test (such as the personal info queue) always returns false.
+	 */
+	private function isTagOutOfAlphaTest( string $tag ): bool {
+		$alphaConfigByBaseTag = [
+			self::VANDALISM_TAG => 'WikimediaAntiAbuseVandalismTagInAlphaTest',
+			self::LINK_SPAM_TAG => 'WikimediaAntiAbuseLinkSpamTagInAlphaTest',
+		];
+		foreach ( $alphaConfigByBaseTag as $baseTag => $alphaConfigName ) {
+			$familyTags = [ $baseTag, ...array_values( self::REVIEWABLE_TAGS[$baseTag] ) ];
+			if ( in_array( $tag, $familyTags, true ) ) {
+				return !$this->config->get( $alphaConfigName );
+			}
+		}
+
+		return false;
 	}
 
 	/**
