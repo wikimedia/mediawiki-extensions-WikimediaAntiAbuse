@@ -267,16 +267,16 @@ class AbuseReviewTagService {
 			return $this->fatal( self::HTTP_SERVICE_UNAVAILABLE, 'readonlytext', [ $readOnlyReason ] );
 		}
 
+		$block = $authority->getBlock();
+		if ( $block && $block->isSitewide() ) {
+			return $this->fatal( self::HTTP_FORBIDDEN, 'wikimediaantiabuse-api-review-blocked' );
+		}
+
 		if ( !$this->changeTagsStore->canViewTag( $tag, $authority ) ) {
 			return $this->fatal(
 				$authority->getUser()->isRegistered() ? self::HTTP_FORBIDDEN : self::HTTP_UNAUTHORIZED,
 				'wikimediaantiabuse-api-review-permission-denied'
 			);
-		}
-
-		$block = $authority->getBlock();
-		if ( $block && $block->isSitewide() ) {
-			return $this->fatal( self::HTTP_FORBIDDEN, 'wikimediaantiabuse-api-review-blocked' );
 		}
 
 		$revision = $this->revisionLookup->getRevisionById( $revisionId );

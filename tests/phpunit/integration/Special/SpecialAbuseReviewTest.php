@@ -102,6 +102,25 @@ class SpecialAbuseReviewTest extends SpecialAbuseReviewTestBase {
 		];
 	}
 
+	public function testUserBlockedSitewideCannotExecute(): void {
+		$this->overrideConfigValues( [
+			'WikimediaAntiAbuseEnablePersonalInfoTag' => true,
+			'WikimediaAntiAbuseEnableVandalismTag' => true,
+			'WikimediaAntiAbuseEnableLinkSpamTag' => true,
+		] );
+		$rights = [ 'viewsuppressed', 'suppressrevision', 'abusereview-vandalism-alpha-tester' ];
+		$this->setGroupPermissions( [ 'abuse-review-viewer' => array_fill_keys( $rights, true ) ] );
+		$user = $this->getTestUser( [ 'abuse-review-viewer' ] )->getUser();
+		$this->getServiceContainer()->getDatabaseBlockStore()->insertBlockWithParams( [
+			'targetUser' => $user,
+			'by' => $this->getTestSysop()->getUser(),
+			'expiry' => 'infinity',
+			'sitewide' => true
+		] );
+
+		$this->assertFalse( $this->newSpecialPage()->userCanExecute( $user ) );
+	}
+
 	public function testViewWhenCannotSeeAnyAbuseTag(): void {
 		$this->expectException( ErrorPageError::class );
 		$this->expectExceptionMessage( 'You do not have any of the permissions needed to view this page' );

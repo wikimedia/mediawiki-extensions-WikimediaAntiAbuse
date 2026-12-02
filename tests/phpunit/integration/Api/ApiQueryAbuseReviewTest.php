@@ -377,21 +377,19 @@ class ApiQueryAbuseReviewTest extends ApiTestCase {
 		);
 	}
 
-	public function testBlockedViewerWithTheRightsDoesNotSeeTheHiddenFields(): void {
+	public function testBlockedViewerWithTheRightsHasNoAccess(): void {
 		$this->getServiceContainer()->getDatabaseBlockStore()->insertBlockWithParams( [
 			'targetUser' => $this->reviewer->getUser(),
 			'by' => $this->getTestSysop()->getUser(),
 		] );
 
-		$this->assertSame(
-			[ [ 'userhidden' => true, 'commenthidden' => true ] ],
-			$this->requestRows( [
-				'abrqueue' => ChangeTagsHandler::VANDALISM_TAG,
-				'abrprop' => 'user|comment',
-				'abrrevid' => (string)self::$revIds['userHidden'],
-			] ),
-			'A row hides its deleted fields from a blocked viewer even with the deletedhistory right'
-		);
+		$this->expectApiErrorCode( 'permissiondenied' );
+
+		$this->requestRows( [
+			'abrqueue' => ChangeTagsHandler::VANDALISM_TAG,
+			'abrprop' => 'user|comment',
+			'abrrevid' => (string)self::$revIds['userHidden'],
+		] );
 	}
 
 	/** @dataProvider provideEditorFlags */
