@@ -380,10 +380,11 @@ class SpecialAbuseReview extends SpecialPage {
 			// * wikimediaantiabuse-special-abuse-review-tab-summary-mw-private-vandalism
 			// * wikimediaantiabuse-special-abuse-review-tab-summary-mw-private-vandalism-rollback
 			// * wikimediaantiabuse-special-abuse-review-tab-summary-mw-private-link-spam
+			// * wikimediaantiabuse-special-abuse-review-tab-summary-mw-private-link-spam-rollback
 			$selectedTabMsgKey = 'wikimediaantiabuse-special-abuse-review-tab-summary-' . $this->selectedTab;
 			if (
-				$this->selectedTab === 'mw-private-vandalism' &&
-				 !$this->getConfig()->get( 'WikimediaAntiAbuseVandalismTagInAlphaTest' )
+				in_array( $this->selectedTab, [ 'mw-private-vandalism', 'mw-private-link-spam' ], true ) &&
+				!$this->isSelectedTabInAlphaTest()
 			) {
 				$selectedTabMsgKey .= '-rollback';
 			}

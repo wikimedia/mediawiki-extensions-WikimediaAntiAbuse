@@ -21,6 +21,7 @@ class ChangeTagsHandlerTest extends MediaWikiUnitTestCase {
 		bool $vandalismTagEnabled,
 		bool $vandalismTagInAlphaTest,
 		bool $linkSpamTagEnabled,
+		bool $linkSpamTagInAlphaTest,
 		array $expectedDefinedTags,
 		array $expectedRestrictedTags
 	): void {
@@ -30,6 +31,7 @@ class ChangeTagsHandlerTest extends MediaWikiUnitTestCase {
 				'WikimediaAntiAbuseEnableVandalismTag' => $vandalismTagEnabled,
 				'WikimediaAntiAbuseVandalismTagInAlphaTest' => $vandalismTagInAlphaTest,
 				'WikimediaAntiAbuseEnableLinkSpamTag' => $linkSpamTagEnabled,
+				'WikimediaAntiAbuseLinkSpamTagInAlphaTest' => $linkSpamTagInAlphaTest,
 			] )
 		);
 
@@ -58,6 +60,7 @@ class ChangeTagsHandlerTest extends MediaWikiUnitTestCase {
 				'vandalismTagEnabled' => false,
 				'vandalismTagInAlphaTest' => false,
 				'linkSpamTagEnabled' => false,
+				'linkSpamTagInAlphaTest' => true,
 				'expectedDefinedTags' => [],
 				'expectedRestrictedTags' => [],
 			],
@@ -66,6 +69,7 @@ class ChangeTagsHandlerTest extends MediaWikiUnitTestCase {
 				'vandalismTagEnabled' => false,
 				'vandalismTagInAlphaTest' => false,
 				'linkSpamTagEnabled' => false,
+				'linkSpamTagInAlphaTest' => true,
 				'expectedDefinedTags' => [
 					'mw-private-personal-info',
 					'mw-private-personal-info-false-positive',
@@ -82,6 +86,7 @@ class ChangeTagsHandlerTest extends MediaWikiUnitTestCase {
 				'vandalismTagEnabled' => true,
 				'vandalismTagInAlphaTest' => true,
 				'linkSpamTagEnabled' => false,
+				'linkSpamTagInAlphaTest' => true,
 				'expectedDefinedTags' => [
 					'mw-private-vandalism',
 					'mw-private-vandalism-false-positive',
@@ -98,6 +103,7 @@ class ChangeTagsHandlerTest extends MediaWikiUnitTestCase {
 				'vandalismTagEnabled' => false,
 				'vandalismTagInAlphaTest' => false,
 				'linkSpamTagEnabled' => true,
+				'linkSpamTagInAlphaTest' => true,
 				'expectedDefinedTags' => [
 					'mw-private-link-spam',
 					'mw-private-link-spam-false-positive',
@@ -114,6 +120,7 @@ class ChangeTagsHandlerTest extends MediaWikiUnitTestCase {
 				'vandalismTagEnabled' => true,
 				'vandalismTagInAlphaTest' => false,
 				'linkSpamTagEnabled' => true,
+				'linkSpamTagInAlphaTest' => false,
 				'expectedDefinedTags' => [
 					'mw-private-personal-info',
 					'mw-private-personal-info-false-positive',
@@ -132,9 +139,9 @@ class ChangeTagsHandlerTest extends MediaWikiUnitTestCase {
 					'mw-private-vandalism' => [ 'abusereview-vandalism-alpha-tester', 'rollback' ],
 					'mw-private-vandalism-false-positive' => [ 'abusereview-vandalism-alpha-tester', 'rollback' ],
 					'mw-private-vandalism-no-further-action' => [ 'abusereview-vandalism-alpha-tester', 'rollback' ],
-					'mw-private-link-spam' => [ 'abusereview-vandalism-alpha-tester' ],
-					'mw-private-link-spam-false-positive' => [ 'abusereview-vandalism-alpha-tester' ],
-					'mw-private-link-spam-no-further-action' => [ 'abusereview-vandalism-alpha-tester' ],
+					'mw-private-link-spam' => [ 'abusereview-vandalism-alpha-tester', 'rollback' ],
+					'mw-private-link-spam-false-positive' => [ 'abusereview-vandalism-alpha-tester', 'rollback' ],
+					'mw-private-link-spam-no-further-action' => [ 'abusereview-vandalism-alpha-tester', 'rollback' ],
 				],
 			],
 		];
