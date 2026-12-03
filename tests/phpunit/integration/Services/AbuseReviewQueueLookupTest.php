@@ -51,4 +51,13 @@ class AbuseReviewQueueLookupTest extends MediaWikiIntegrationTestCase {
 			'archive table' => [ 'table' => 'archive' ],
 		];
 	}
+
+	public function testGetHandledReasonWhenUnknownTag(): void {
+		$row = (object)[
+			'is_archive' => '1',
+			'deleted' => '0',
+			'ts_tags' => null,
+		];
+		$this->assertNull( $this->queueLookup->getHandledReason( $row, 'unknown-tag' ) );
+	}
 }

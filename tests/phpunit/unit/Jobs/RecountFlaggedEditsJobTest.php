@@ -13,6 +13,8 @@ use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewEnabledTagsProvid
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\FlaggedEditCounter;
 use MediaWiki\Revision\ArchivedRevisionLookup;
 use MediaWiki\Revision\RevisionLookup;
+use MediaWiki\Revision\RevisionRecord;
+use MediaWiki\User\UserIdentityValue;
 use MediaWikiUnitTestCase;
 use Psr\Log\NullLogger;
 use Wikimedia\Rdbms\IDatabase;
@@ -38,11 +40,28 @@ class RecountFlaggedEditsJobTest extends MediaWikiUnitTestCase {
 		$this->assertFalse( $spec->ignoreDuplicates(), 'Each flag gets its own job' );
 	}
 
-	/** @dataProvider provideReplicasThatDoNotCatchUp */
-	public function testRunFailsWhenAReplicaDoesNotCatchUp(
-		bool $wikiReplicaCaughtUp,
-		bool $caseReplicaCaughtUp
-	): void {
+	private function createJob(
+		bool $queueEnabled,
+		?RevisionLookup $revisionLookup = null,
+		?ArchivedRevisionLookup $archivedRevisionLookup = null,
+		?ILBFactory $lbFactory = null
+	): RecountFlaggedEditsJob {
+		return new RecountFlaggedEditsJob(
+			[ 'revisionId' => self::REVISION_ID ],
+			new HashConfig( [ 'WikimediaAntiAbuseEnableFlaggedAccountsQueue' => $queueEnabled ] ),
+			$revisionLookup ?? $this->createNoOpMock( RevisionLookup::class ),
+			$archivedRevisionLookup ?? $this->createNoOpMock( ArchivedRevisionLookup::class ),
+			$this->createNoOpMock( AbuseReviewEnabledTagsProvider::class ),
+			$this->createNoOpMock( FlaggedEditCounter::class ),
+			$this->createNoOpMock( AbuseReviewAccountCaseLookup::class ),
+			$this->createNoOpMock( AbuseReviewAccountCaseManager::class ),
+			$this->createNoOpMock( AbuseReviewAccountBlockLookup::class ),
+			$lbFactory ?? $this->createNoOpMock( ILBFactory::class ),
+			new NullLogger()
+		);
+	}
+
+	private function createLBFactory( bool $wikiReplicaCaughtUp, bool $caseReplicaCaughtUp ): ILBFactory {
 		$replica = $this->createMock( IDatabase::class );
 		$wikiLoadBalancer = $this->createMock( ILoadBalancer::class );
 		$wikiLoadBalancer->method( 'getConnection' )
@@ -68,21 +87,66 @@ class RecountFlaggedEditsJobTest extends MediaWikiUnitTestCase {
 		$lbFactory->method( 'getReplicaDatabase' )
 			->with( AbuseReviewAccountCaseLookup::VIRTUAL_DB_DOMAIN )
 			->willReturn( $replicaDomain );
+
+		return $lbFactory;
+	}
+
+	public function testRunReturnsEarlyWhenQueueDisabled(): void {
+		$job = $this->createJob( false );
+
+		$this->assertTrue( $job->run(), 'The job returns true early when the flagged accounts queue is disabled' );
+	}
+
+	/** @dataProvider provideNonRegisteredAuthors */
+	public function testRunReturnsEarlyWhenNoRegisteredAuthor( bool $revisionExists ): void {
+		$revisionLookup = $this->createMock( RevisionLookup::class );
+		if ( $revisionExists ) {
+			$revision = $this->createMock( RevisionRecord::class );
+			$revision->method( 'getUser' )
+				->with( RevisionRecord::RAW )
+				->willReturn( UserIdentityValue::newAnonymous( '127.0.0.1' ) );
+		} else {
+			$revision = null;
+		}
+		$revisionLookup->method( 'getRevisionById' )
+			->with( self::REVISION_ID )
+			->willReturn( $revision );
+
+		$archivedRevisionLookup = $this->createMock( ArchivedRevisionLookup::class );
+		$archivedRevisionLookup->method( 'getArchivedRevisionRecord' )
+			->with( null, self::REVISION_ID )
+			->willReturn( null );
+
+		$job = $this->createJob(
+			true,
+			$revisionLookup,
+			$archivedRevisionLookup,
+			$this->createLBFactory( true, true )
+		);
+
+		$this->assertTrue( $job->run(), 'The job returns true early when there is no registered author' );
+	}
+
+	public static function provideNonRegisteredAuthors(): array {
+		return [
+			'missing revision' => [ 'revisionExists' => false ],
+			'anonymous author' => [ 'revisionExists' => true ],
+		];
+	}
+
+	/** @dataProvider provideReplicasThatDoNotCatchUp */
+	public function testRunFailsWhenAReplicaDoesNotCatchUp(
+		bool $wikiReplicaCaughtUp,
+		bool $caseReplicaCaughtUp
+	): void {
 		$revisionLookup = $this->createMock( RevisionLookup::class );
 		$revisionLookup->expects( $this->never() )
 			->method( 'getRevisionById' );
-		$job = new RecountFlaggedEditsJob(
-			[ 'revisionId' => self::REVISION_ID ],
-			new HashConfig( [ 'WikimediaAntiAbuseEnableFlaggedAccountsQueue' => true ] ),
+		$job = $this->createJob(
+			true,
 			$revisionLookup,
-			$this->createNoOpMock( ArchivedRevisionLookup::class ),
-			$this->createNoOpMock( AbuseReviewEnabledTagsProvider::class ),
-			$this->createNoOpMock( FlaggedEditCounter::class ),
-			$this->createNoOpMock( AbuseReviewAccountCaseLookup::class ),
-			$this->createNoOpMock( AbuseReviewAccountCaseManager::class ),
-			$this->createNoOpMock( AbuseReviewAccountBlockLookup::class ),
-			$lbFactory,
-			new NullLogger()
+			null,
+			$this->createLBFactory( $wikiReplicaCaughtUp, $caseReplicaCaughtUp )
 		);
 
 		$this->assertFalse( $job->run(), 'The job fails if a replica does not catch up' );

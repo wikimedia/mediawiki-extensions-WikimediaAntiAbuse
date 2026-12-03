@@ -193,18 +193,7 @@ class FlaggedEditCounterTest extends MediaWikiIntegrationTestCase {
 	 * @param array<array<string,array{count:int,latestTimestamp:?string}>> $expectedStats
 	 */
 	public function testGetFlaggedEditStatsByUsers( array $edits, ?string $since, array $expectedStats ): void {
-		$expected = [];
-		$users = [];
-		foreach ( $edits as $i => $edit ) {
-			$user = $this->getMutableTestUser()->getUser();
-			$users[] = $user;
-			$expected[$user->getId()] = $expectedStats[$i];
-			if ( $edit === null ) {
-				continue;
-			}
-			$this->makeEdit( $user, $edit );
-		}
-		ConvertibleTimestamp::setFakeTime( self::NOW );
+		[ $users, $expected ] = $this->setupUsersWithExpected( $edits, $expectedStats );
 
 		$this->assertSame(
 			$expected,
@@ -215,6 +204,59 @@ class FlaggedEditCounterTest extends MediaWikiIntegrationTestCase {
 				$since
 			)
 		);
+	}
+
+	public function testGetFlaggedEditCountsByUsersSinceForEmptyUsers(): void {
+		$this->assertSame(
+			[],
+			$this->getCounter()->getFlaggedEditCountsByUsersSince(
+				$this->mockRegisteredAuthorityWithPermissions( self::ALL_RIGHTS ),
+				[],
+				self::FLAGS,
+				null
+			)
+		);
+	}
+
+	/**
+	 * @dataProvider provideGetFlaggedEditStatsByUsers
+	 */
+	public function testGetFlaggedEditCountsByUsersSince( array $edits, ?string $since, array $expectedStats ): void {
+		$expectedCounts = array_map(
+			static fn ( array $userStats ) => array_map(
+				static fn ( array $stats ) => $stats['count'],
+				$userStats
+			),
+			$expectedStats
+		);
+		[ $users, $expected ] = $this->setupUsersWithExpected( $edits, $expectedCounts );
+
+		$this->assertSame(
+			$expected,
+			$this->getCounter()->getFlaggedEditCountsByUsersSince(
+				$this->mockRegisteredAuthorityWithPermissions( self::ALL_RIGHTS ),
+				$users,
+				self::FLAGS,
+				$since
+			)
+		);
+	}
+
+	private function setupUsersWithExpected( array $edits, array $expectedByIndex ): array {
+		$expected = [];
+		$users = [];
+		foreach ( $edits as $i => $edit ) {
+			$user = $this->getMutableTestUser()->getUser();
+			$users[] = $user;
+			$expected[$user->getId()] = $expectedByIndex[$i];
+			if ( $edit === null ) {
+				continue;
+			}
+			$this->makeEdit( $user, $edit );
+		}
+		ConvertibleTimestamp::setFakeTime( self::NOW );
+
+		return [ $users, $expected ];
 	}
 
 	public static function provideGetFlaggedEditStatsByUsers(): array {
