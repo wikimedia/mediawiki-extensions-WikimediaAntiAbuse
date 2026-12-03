@@ -32,8 +32,8 @@ class FlaggedAccountsTabTest extends MediaWikiUnitTestCase {
 		$viewer = $this->mockRegisteredNullAuthority();
 		$flags = [ ChangeTagsHandler::VANDALISM_TAG ];
 		$cases = [
-			new AbuseReviewCase( 2, 20, AbuseReviewCaseState::OPEN, '20261102000000' ),
-			new AbuseReviewCase( 1, 10, AbuseReviewCaseState::OPEN, '20261101000000' ),
+			new AbuseReviewCase( 2, 20, AbuseReviewCaseState::OPEN, '20261102000000', 0 ),
+			new AbuseReviewCase( 1, 10, AbuseReviewCaseState::OPEN, '20261101000000', 0 ),
 		];
 		$shownCases = new AbuseReviewShownCases( $cases, [], [] );
 		$caseLookup = $this->createMock( AbuseReviewAccountCaseLookup::class );

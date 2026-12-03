@@ -164,7 +164,9 @@ class AbuseReviewAccountCaseManagerTest extends MediaWikiIntegrationTestCase {
 			->getCase( $this->user, self::QUEUE );
 
 		ConvertibleTimestamp::setFakeTime( self::NOW );
-		$this->caseManager->reopenCase( $case, [ 'flagged_edit_count' => 4, 'block_count' => 1 ] );
+		$isReopened = $this->caseManager->reopenCase( $case, [ 'flagged_edit_count' => 4, 'block_count' => 1 ] );
+
+		$this->assertTrue( $isReopened, 'Opening the case again returns true' );
 
 		$this->assertEquals(
 			[
@@ -213,6 +215,32 @@ class AbuseReviewAccountCaseManagerTest extends MediaWikiIntegrationTestCase {
 			$this->getProperties( $otherUser, self::QUEUE->getId() ),
 			'The case of another user keeps its properties'
 		);
+	}
+
+	public function testReopenCaseDoesNotChangeCaseHandledSinceRead(): void {
+		$this->caseManager->openCase( $this->user, self::QUEUE, [ 'flagged_edit_count' => 3 ] );
+		$case = $this->getCase();
+		ConvertibleTimestamp::setFakeTime( self::NOW );
+		$this->caseManager->markCaseNoFurtherAction( $case, $this->getTestSysop()->getUser() );
+
+		ConvertibleTimestamp::setFakeTime( self::LATER );
+		$isReopened = $this->caseManager->reopenCase(
+			new AbuseReviewCase( $case->id, $case->actorId, AbuseReviewCaseState::HANDLED, $case->updatedTimestamp, 0 ),
+			[ 'flagged_edit_count' => 4 ]
+		);
+
+		$this->assertFalse( $isReopened, 'Opening a case that changed since it was read returns false' );
+
+		$this->newSelectQueryBuilder()
+			->select( 'arc_state' )
+			->from( 'abuse_review_case' )
+			->caller( __METHOD__ )
+			->assertFieldValue( AbuseReviewCaseState::HANDLED->value, 'The case stays handled' );
+		$this->newSelectQueryBuilder()
+			->select( [ 'arcp_name', 'arcp_value' ] )
+			->from( 'abuse_review_case_property' )
+			->caller( __METHOD__ )
+			->assertRowValue( [ 'flagged_edit_count', 3 ], 'The case keeps its counts' );
 	}
 
 	public function testCloseCaseHandlesOpenCase(): void {
@@ -286,6 +314,29 @@ class AbuseReviewAccountCaseManagerTest extends MediaWikiIntegrationTestCase {
 				->fetchFieldValues(),
 			'Only the given case is handled'
 		);
+	}
+
+	public function testMarkCaseNoFurtherActionDoesNotChangeStaleCase(): void {
+		ConvertibleTimestamp::setFakeTime( self::LATER );
+		$this->caseManager->openCase( $this->user, self::QUEUE, [] );
+		$case = $this->getCase();
+
+		$this->assertNull(
+			$this->caseManager->markCaseNoFurtherAction(
+				new AbuseReviewCase( $case->id, $case->actorId, $case->state, self::NOW, 0 ),
+				$this->getTestSysop()->getUser()
+			),
+			'Marking a case that changed since it was read returns null'
+		);
+
+		$this->newSelectQueryBuilder()
+			->select( 'arc_state' )
+			->from( 'abuse_review_case' )
+			->caller( __METHOD__ )
+			->assertFieldValue(
+				AbuseReviewCaseState::OPEN->value,
+				'The case that changed since it was read stays open'
+			);
 	}
 
 	private function getCase(): AbuseReviewCase {

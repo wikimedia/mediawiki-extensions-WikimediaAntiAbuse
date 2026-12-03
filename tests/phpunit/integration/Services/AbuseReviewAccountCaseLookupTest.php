@@ -71,29 +71,29 @@ class AbuseReviewAccountCaseLookupTest extends MediaWikiIntegrationTestCase {
 	}
 
 	/** @dataProvider provideCaseStates */
-	public function testGetCase( AbuseReviewCaseState $state ): void {
+	public function testGetCase( AbuseReviewCaseState $state, int $handledByActorId ): void {
 		ConvertibleTimestamp::setFakeTime( self::NOW );
 		$user = $this->getTestUser()->getUser();
 		$this->caseManager->openCase( $user, self::QUEUE, [] );
 		$caseId = $this->getCaseId();
 		$this->getDb()->newUpdateQueryBuilder()
 			->update( 'abuse_review_case' )
-			->set( [ 'arc_state' => $state->value ] )
+			->set( [ 'arc_state' => $state->value, 'arc_handled_by_actor' => $handledByActorId ] )
 			->where( [ 'arc_id' => $caseId ] )
 			->caller( __METHOD__ )
 			->execute();
 
 		$this->assertEquals(
-			new AbuseReviewCase( $caseId, $user->getActorId(), $state, self::NOW ),
+			new AbuseReviewCase( $caseId, $user->getActorId(), $state, self::NOW, $handledByActorId ),
 			$this->caseLookup->getCase( $user, self::QUEUE ),
-			'The case has the ID, actor, state and last update time of its row'
+			'The case has the ID, actor, state, last update time and handling reviewer of its row'
 		);
 	}
 
 	public static function provideCaseStates(): array {
 		return [
-			'Open case' => [ 'state' => AbuseReviewCaseState::OPEN ],
-			'Handled case' => [ 'state' => AbuseReviewCaseState::HANDLED ],
+			'Open case' => [ 'state' => AbuseReviewCaseState::OPEN, 'handledByActorId' => 0 ],
+			'Handled case' => [ 'state' => AbuseReviewCaseState::HANDLED, 'handledByActorId' => 7 ],
 		];
 	}
 
@@ -254,6 +254,6 @@ class AbuseReviewAccountCaseLookupTest extends MediaWikiIntegrationTestCase {
 			->caller( __METHOD__ )
 			->execute();
 
-		return new AbuseReviewCase( $caseId, $user->getActorId(), $state, $timestamp );
+		return new AbuseReviewCase( $caseId, $user->getActorId(), $state, $timestamp, 0 );
 	}
 }

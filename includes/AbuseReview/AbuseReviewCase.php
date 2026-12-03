@@ -14,12 +14,14 @@ readonly class AbuseReviewCase {
 	 * @param int $actorId
 	 * @param AbuseReviewCaseState $state
 	 * @param string $updatedTimestamp In the TS_MW format
+	 * @param int $handledByActorId 0 unless a reviewer handled the case
 	 */
 	public function __construct(
 		public int $id,
 		public int $actorId,
 		public AbuseReviewCaseState $state,
 		public string $updatedTimestamp,
+		public int $handledByActorId,
 	) {
 	}
 }

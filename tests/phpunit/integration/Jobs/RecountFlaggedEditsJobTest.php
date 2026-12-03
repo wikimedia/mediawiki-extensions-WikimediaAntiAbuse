@@ -282,6 +282,28 @@ class RecountFlaggedEditsJobTest extends MediaWikiIntegrationTestCase {
 		);
 	}
 
+	public function testFailsWhenTheCaseChangesAfterTheJobReadsIt(): void {
+		$user = $this->getTestUser()->getUser();
+		$this->caseManager->openCase( $user, AbuseReviewAccountQueue::FLAGGED_ACCOUNTS, [] );
+		$revisionId = $this->makeEdit( $user, self::ALL_FLAGS )->getId();
+		$caseManager = $this->createMock( AbuseReviewAccountCaseManager::class );
+		$caseManager->method( 'reopenCase' )
+			->willReturn( false );
+		$this->setService( 'WikimediaAntiAbuseAbuseReviewAccountCaseManager', $caseManager );
+
+		$job = $this->getServiceContainer()->getJobFactory()->newJob(
+			RecountFlaggedEditsJob::TYPE,
+			[ 'revisionId' => $revisionId ]
+		);
+
+		$this->assertFalse( $job->run(), 'The job fails, so that the job queue runs it again' );
+		$this->assertSame(
+			'The case changed after the job read it',
+			$job->getLastError(),
+			'The job reports that the case changed'
+		);
+	}
+
 	private function makeEdit( User $author, array $flags ): RevisionRecord {
 		$status = $this->editPage( $this->getNonexistingTestPage(), 'test content', performer: $author );
 		$this->assertStatusGood( $status );

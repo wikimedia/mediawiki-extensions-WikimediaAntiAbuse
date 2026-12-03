@@ -28,7 +28,13 @@ class AbuseReviewAccountCaseLookup {
 	/** The database domain of the abuse_review_case and abuse_review_case_property tables. */
 	public const string VIRTUAL_DB_DOMAIN = 'virtual-wikimediaantiabuse';
 
-	private const array CASE_FIELDS = [ 'arc_id', 'arc_actor', 'arc_state', 'arc_updated_timestamp' ];
+	private const array CASE_FIELDS = [
+		'arc_id',
+		'arc_actor',
+		'arc_state',
+		'arc_updated_timestamp',
+		'arc_handled_by_actor',
+	];
 
 	public function __construct(
 		private readonly IConnectionProvider $dbProvider,
@@ -46,6 +52,20 @@ class AbuseReviewAccountCaseLookup {
 		}
 
 		return $this->fetchCases( $queue, 1, actorId: $actorId )[0] ?? null;
+	}
+
+	/**
+	 * Returns the case with the ID in the queue from the primary database, or null if there is no such case.
+	 */
+	public function getCaseByIdFromPrimary( int $caseId, AbuseReviewAccountQueue $queue ): ?AbuseReviewCase {
+		$row = $this->dbProvider->getPrimaryDatabase( self::VIRTUAL_DB_DOMAIN )->newSelectQueryBuilder()
+			->select( self::CASE_FIELDS )
+			->from( 'abuse_review_case' )
+			->where( [ 'arc_id' => $caseId, 'arc_queue_id' => $queue->getId() ] )
+			->caller( __METHOD__ )
+			->fetchRow();
+
+		return $row ? $this->newCaseFromRow( $row ) : null;
 	}
 
 	/**
@@ -173,7 +193,8 @@ class AbuseReviewAccountCaseLookup {
 			(int)$row->arc_id,
 			(int)$row->arc_actor,
 			AbuseReviewCaseState::from( (int)$row->arc_state ),
-			ConvertibleTimestamp::convert( TimestampFormat::MW, $row->arc_updated_timestamp )
+			ConvertibleTimestamp::convert( TimestampFormat::MW, $row->arc_updated_timestamp ),
+			(int)$row->arc_handled_by_actor
 		);
 	}
 

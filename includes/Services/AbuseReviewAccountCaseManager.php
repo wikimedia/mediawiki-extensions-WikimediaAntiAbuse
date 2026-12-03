@@ -12,6 +12,7 @@ use MediaWiki\User\UserIdentity;
 use Wikimedia\Rdbms\IConnectionProvider;
 use Wikimedia\Rdbms\IDatabase;
 use Wikimedia\Rdbms\RawSQLValue;
+use Wikimedia\Timestamp\ConvertibleTimestamp;
 
 /**
  * Writes the cases of the AbuseReview queues.
@@ -64,11 +65,12 @@ class AbuseReviewAccountCaseManager {
 
 	/**
 	 * Opens the case again with the given properties, and moves it to the top of the queue. Keeps other properties.
+	 * Does nothing and returns false if the case changed since it was read.
 	 *
 	 * @param AbuseReviewCase $case
 	 * @param array<string,int> $properties The value of each property, keyed by property name
 	 */
-	public function reopenCase( AbuseReviewCase $case, array $properties ): void {
+	public function reopenCase( AbuseReviewCase $case, array $properties ): bool {
 		$dbw = $this->dbProvider->getPrimaryDatabase( AbuseReviewAccountCaseLookup::VIRTUAL_DB_DOMAIN );
 		$dbw->startAtomic( __METHOD__ );
 		$dbw->newUpdateQueryBuilder()
@@ -78,11 +80,20 @@ class AbuseReviewAccountCaseManager {
 				'arc_handled_by_actor' => 0,
 				'arc_updated_timestamp' => $dbw->timestamp(),
 			] )
-			->where( [ 'arc_id' => $case->id ] )
+			->where( [
+				'arc_id' => $case->id,
+				'arc_state' => $case->state->value,
+				'arc_updated_timestamp' => $dbw->timestamp( $case->updatedTimestamp ),
+			] )
 			->caller( __METHOD__ )
 			->execute();
-		$this->upsertProperties( $dbw, $case->id, $properties );
+		$isReopened = $dbw->affectedRows() > 0;
+		if ( $isReopened ) {
+			$this->upsertProperties( $dbw, $case->id, $properties );
+		}
 		$dbw->endAtomic( __METHOD__ );
+
+		return $isReopened;
 	}
 
 	/**
@@ -100,6 +111,33 @@ class AbuseReviewAccountCaseManager {
 			->where( [ 'arc_id' => $case->id, 'arc_state' => AbuseReviewCaseState::OPEN->value ] )
 			->caller( __METHOD__ )
 			->execute();
+	}
+
+	/**
+	 * Marks the open case as handled by the performer with no further action needed.
+	 *
+	 * @return string|null The new TS_MW update time of the case, or null if the case changed since it was read
+	 */
+	public function markCaseNoFurtherAction( AbuseReviewCase $case, UserIdentity $performer ): ?string {
+		$now = ConvertibleTimestamp::now();
+		$actorId = $this->actorNormalization->acquireActorId( $performer, $this->dbProvider->getPrimaryDatabase() );
+		$dbw = $this->dbProvider->getPrimaryDatabase( AbuseReviewAccountCaseLookup::VIRTUAL_DB_DOMAIN );
+		$dbw->newUpdateQueryBuilder()
+			->update( 'abuse_review_case' )
+			->set( [
+				'arc_state' => AbuseReviewCaseState::HANDLED->value,
+				'arc_handled_by_actor' => $actorId,
+				'arc_updated_timestamp' => $dbw->timestamp( $now ),
+			] )
+			->where( [
+				'arc_id' => $case->id,
+				'arc_state' => AbuseReviewCaseState::OPEN->value,
+				'arc_updated_timestamp' => $dbw->timestamp( $case->updatedTimestamp ),
+			] )
+			->caller( __METHOD__ )
+			->execute();
+
+		return $dbw->affectedRows() > 0 ? $now : null;
 	}
 
 	/**

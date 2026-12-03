@@ -476,6 +476,20 @@
 			"openApiSpec": {
 				"x-i18n-description": "wikimediaantiabuse-api-review-unmark-description"
 			}
+		},
+		{
+			"method": "POST",
+			"path": "/wikimediaantiabuse/v0/mark/case/{case}/{verdict}",
+			"class": "MediaWiki\\Extension\\WikimediaAntiAbuse\\Rest\\Handler\\MarkCaseVerdictHandler",
+			"services": [
+				"WikimediaAntiAbuseAbuseReviewAccountCaseLookup",
+				"WikimediaAntiAbuseAbuseReviewCaseUserLookup",
+				"WikimediaAntiAbuseAbuseReviewAccountCaseManager",
+				"ReadOnlyMode"
+			],
+			"openApiSpec": {
+				"x-i18n-description": "wikimediaantiabuse-api-case-mark-description"
+			}
 		}
 	],
 	"AutoloadNamespaces": {

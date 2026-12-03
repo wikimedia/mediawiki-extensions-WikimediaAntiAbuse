@@ -153,7 +153,7 @@ class CloseBlockedAccountCaseJobTest extends MediaWikiUnitTestCase {
 			'Handled case' => [
 				'queueEnabled' => true,
 				'user' => $user,
-				'case' => new AbuseReviewCase( 1, 2, AbuseReviewCaseState::HANDLED, '20260101000000' ),
+				'case' => new AbuseReviewCase( 1, 2, AbuseReviewCaseState::HANDLED, '20260101000000', 3 ),
 				'expectedUserLookups' => 1,
 				'expectedCaseLookups' => 1,
 			],

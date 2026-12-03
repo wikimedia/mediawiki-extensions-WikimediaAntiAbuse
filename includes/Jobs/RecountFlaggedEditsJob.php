@@ -108,7 +108,11 @@ class RecountFlaggedEditsJob extends Job {
 		}
 
 		$properties[FlaggedAccountCaseProperties::COUNT_START_TIMESTAMP] = (int)$countStart;
-		$this->writeCase( $user, $case, $properties );
+		if ( !$this->writeCase( $user, $case, $properties ) ) {
+			$this->setLastError( 'The case changed after the job read it' );
+
+			return false;
+		}
 
 		return true;
 	}
@@ -189,12 +193,15 @@ class RecountFlaggedEditsJob extends Job {
 
 	/**
 	 * Opens a new case for the user, or opens the existing case again.
+	 * Returns false if the existing case changed after the job read it.
 	 */
-	private function writeCase( UserIdentity $user, ?AbuseReviewCase $case, array $properties ): void {
+	private function writeCase( UserIdentity $user, ?AbuseReviewCase $case, array $properties ): bool {
 		if ( $case ) {
-			$this->caseManager->reopenCase( $case, $properties );
-		} else {
-			$this->caseManager->openCase( $user, AbuseReviewAccountQueue::FLAGGED_ACCOUNTS, $properties );
+			return $this->caseManager->reopenCase( $case, $properties );
 		}
+
+		$this->caseManager->openCase( $user, AbuseReviewAccountQueue::FLAGGED_ACCOUNTS, $properties );
+
+		return true;
 	}
 }
