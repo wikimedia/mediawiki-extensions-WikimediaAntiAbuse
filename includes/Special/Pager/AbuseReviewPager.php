@@ -129,7 +129,11 @@ abstract class AbuseReviewPager extends CodexTablePager {
 		) . "\n";
 	}
 
-	/** Returns whether every row starts expanded, not only the first one. */
+	/**
+	 * Returns whether every row starts expanded, not only the first one.
+	 *
+	 * @codeCoverageIgnore Merely declarative
+	 */
 	protected function isEveryRowExpanded(): bool {
 		return false;
 	}
