@@ -27,6 +27,7 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 	private const string TARGET_FIELD = 'target';
 	private const string FLAGS_FIELD = 'flags';
 	private const string TIMESTAMP_FIELD = 'timestamp';
+	private const int PREV_NEXT_LINK_CHECK_BATCH_SIZE = 50;
 
 	/** @var string[] */
 	private readonly array $viewableFlags;
@@ -131,15 +132,19 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 			return new FakeResultWrapper( [] );
 		}
 
-		$readRows = parent::reallyDoQuery( $offset, $limit, $order );
+		$readLimit = $limit;
+		if ( $order !== $this->getQueryOrder() ) {
+			$readLimit = max( $limit, self::PREV_NEXT_LINK_CHECK_BATCH_SIZE );
+		}
+		$readRows = parent::reallyDoQuery( $offset, $readLimit, $order );
 		$shownRows = $this->getShownRows( $readRows );
 		$reads = 1;
 		while (
 			$reads < AbuseReviewCaseUserLookup::MAX_CASE_READS &&
 			count( $shownRows ) < $limit &&
-			$readRows->numRows() === $limit
+			$readRows->numRows() === $readLimit
 		) {
-			$readRows = $this->readRowsAfter( $readRows, $limit, $order );
+			$readRows = $this->readRowsAfter( $readRows, $readLimit, $order );
 			$shownRows = array_merge( $shownRows, $this->getShownRows( $readRows ) );
 			$reads++;
 		}
@@ -147,7 +152,7 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 			$order === $this->getQueryOrder() &&
 			$reads === AbuseReviewCaseUserLookup::MAX_CASE_READS &&
 			count( $shownRows ) < $limit &&
-			$readRows->numRows() === $limit
+			$readRows->numRows() === $readLimit
 		) {
 			$this->readLimitReached = true;
 		}

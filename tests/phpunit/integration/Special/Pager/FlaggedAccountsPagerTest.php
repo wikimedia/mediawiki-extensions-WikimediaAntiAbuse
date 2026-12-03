@@ -173,6 +173,30 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 		);
 	}
 
+	public function testPreviousLinksPastManyHiddenAccounts(): void {
+		$this->openCase( '20261103000000' );
+		$blockStore = $this->getServiceContainer()->getDatabaseBlockStore();
+		for ( $i = 0; $i < 60; $i++ ) {
+			$account = $this->openCase( '20261102000000' );
+			$blockStore->insertBlockWithParams( [
+				'targetUser' => $account,
+				'by' => $this->getTestSysop()->getUser(),
+			] );
+		}
+		$this->openCase( '20261101000000' );
+
+		$page = $this->renderPage( [ 'offset' => $this->getDb()->timestamp( '20261102000000' ) ], $this->viewer );
+
+		$this->assertNotNull(
+			DOMCompat::querySelector( $page, 'a[rel="prev"][href]' ),
+			'The page links to the previous page past the blocked accounts'
+		);
+		$this->assertNotNull(
+			DOMCompat::querySelector( $page, 'a[rel="first"][href]' ),
+			'The page links to the first page past the blocked accounts'
+		);
+	}
+
 	public function testShowsViewableFlagCounts(): void {
 		$this->overrideConfigValue( 'WikimediaAntiAbuseEnablePersonalInfoTag', true );
 		$this->openCase( '20261101000000', self::VANDALISM_FLAGS + [
