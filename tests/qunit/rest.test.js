@@ -1,7 +1,12 @@
 'use strict';
 
-const { markAsFalsePositive, unmarkAsFalsePositive, markNoFurtherAction, unmarkNoFurtherAction } =
-	require( 'ext.wikimediaAntiAbuse/rest.js' );
+const {
+	markAsFalsePositive,
+	unmarkAsFalsePositive,
+	markNoFurtherAction,
+	unmarkNoFurtherAction,
+	markCaseNoFurtherAction
+} = require( 'ext.wikimediaAntiAbuse/rest.js' );
 
 const TAG = 'mw-private-personal-info';
 
@@ -114,6 +119,28 @@ QUnit.test( 'unmarkNoFurtherAction resolves with the response body on success', 
 	} );
 
 	const data = await unmarkNoFurtherAction( 1, TAG, '' );
+	assert.deepEqual( data, body, 'resolves with the response body' );
+} );
+
+QUnit.test( 'markCaseNoFurtherAction resolves with the response body', async ( assert ) => {
+	const body = { updated: '20261202000000' };
+	server.respond( ( request ) => {
+		if ( request.url.endsWith( 'wikimediaantiabuse/v0/mark/case/5/no-further-action' ) ) {
+			assert.strictEqual( request.method, 'POST', 'endpoint is called with POST' );
+			assert.deepEqual(
+				JSON.parse( request.requestBody ),
+				{ token: '+\\', updated: '20261201000000' },
+				'endpoint is called with token and the update time'
+			);
+			request.respond( 200, { 'Content-Type': 'application/json' }, JSON.stringify( body ) );
+		} else if ( isTokenRequest( request ) ) {
+			respondWithToken( request );
+		} else {
+			assert.true( false, 'Unexpected request to ' + request.url );
+		}
+	} );
+
+	const data = await markCaseNoFurtherAction( 5, '20261201000000' );
 	assert.deepEqual( data, body, 'resolves with the response body' );
 } );
 

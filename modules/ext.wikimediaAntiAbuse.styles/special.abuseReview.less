@@ -313,6 +313,20 @@ html {
 	}
 }
 
+// A flex cell breaks the table layout, so the flex container sits inside the cell.
+.mw-wikimediaantiabuse-abuse-review-row > td.cdx-table-pager__col--flags {
+	.mw-wikimediaantiabuse-abuse-review-verdicts {
+		display: flex;
+		align-items: center;
+		gap: @spacing-50;
+		margin-top: @spacing-50;
+	}
+
+	.mw-wikimediaantiabuse-abuse-review-verdict-controls {
+		display: inline-flex;
+	}
+}
+
 .mw-wikimediaantiabuse-abuse-review-row .mw-wikimediaantiabuse-abuse-review-row__summary {
 	background-color: transparent;
 	border: 0;

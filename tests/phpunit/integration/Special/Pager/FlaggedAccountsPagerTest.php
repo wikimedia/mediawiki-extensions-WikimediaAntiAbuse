@@ -84,6 +84,18 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 			'The open cases are listed newest first, each row with its case ID'
 		);
 		$this->assertNull( DOMCompat::querySelector( $page, 'details' ), 'The rows do not expand' );
+		$this->assertSame(
+			'{"updated":"20261103000000"}',
+			DOMCompat::getAttribute(
+				$this->assertSelectorMatchesOneElementInNode(
+					$page,
+					'tbody tr:first-child .cdx-table-pager__col--flags '
+						. '.mw-wikimediaantiabuse-abuse-review-case-verdicts-app'
+				),
+				'data-verdicts'
+			),
+			'The flags cell of a row holds the verdicts mount point with the update time of its case'
+		);
 	}
 
 	public function testSkipsHiddenAccounts(): void {

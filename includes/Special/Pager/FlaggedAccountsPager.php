@@ -7,6 +7,7 @@ namespace MediaWiki\Extension\WikimediaAntiAbuse\Special\Pager;
 use InvalidArgumentException;
 use MediaWiki\Context\IContextSource;
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewAccountQueue;
+use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewCase;
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewCaseState;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountCaseLookup;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewCaseUserLookup;
@@ -89,7 +90,7 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 		return match ( $name ) {
 			self::TARGET_FIELD => $this->getLinkRenderer()->makeUserLink( $user, $this->getContext() )
 				. Linker::userToolLinks( $user->getId(), $user->getName() ),
-			self::FLAGS_FIELD => $this->buildFlags( (int)$row->arc_id ),
+			self::FLAGS_FIELD => $this->buildFlags( $this->caseLookup->newCaseFromRow( $row ) ),
 			self::TIMESTAMP_FIELD => htmlspecialchars(
 				$this->getLanguage()->userTimeAndDate( $row->arc_updated_timestamp, $this->getUser() )
 			),
@@ -97,15 +98,21 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 		};
 	}
 
-	private function buildFlags( int $caseId ): string {
-		$flagCounts = $this->flagCountsByCaseId[$caseId];
+	private function buildFlags( AbuseReviewCase $case ): string {
+		$flagCounts = $this->flagCountsByCaseId[$case->id];
 		arsort( $flagCounts );
 		$chips = '';
 		foreach ( $flagCounts as $flag => $count ) {
 			$chips .= $this->buildFlagChip( $flag, $count );
 		}
+		$mountPoint = Html::element( 'span', [
+			'class' => 'mw-wikimediaantiabuse-abuse-review-case-verdicts-app',
+			'data-case-id' => $case->id,
+			'data-verdicts' => json_encode( [ 'updated' => $case->updatedTimestamp ], JSON_THROW_ON_ERROR ),
+		] );
 
-		return Html::rawElement( 'span', [ 'class' => 'mw-wikimediaantiabuse-abuse-review-row__tags' ], $chips );
+		return Html::rawElement( 'span', [ 'class' => 'mw-wikimediaantiabuse-abuse-review-row__tags' ], $chips )
+			. $mountPoint;
 	}
 
 	protected function buildRowContent( stdClass $row ): ?string {

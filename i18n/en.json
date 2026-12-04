@@ -59,6 +59,7 @@
 	"wikimediaantiabuse-special-abuse-review-flagged-accounts-empty-description": "There are no accounts currently waiting for review.",
 	"wikimediaantiabuse-special-abuse-review-flagged-accounts-empty-hint": "Accounts will appear here when enough of their edits are flagged.",
 	"wikimediaantiabuse-special-abuse-review-flagged-accounts-read-limit-warning": "Some accounts could not be shown because many accounts in this list are blocked or locked.",
+	"wikimediaantiabuse-special-abuse-review-flagged-accounts-action-error": "Could not update the account. Please try again.",
 	"wikimediaantiabuse-special-abuse-review-show-details": "Show details",
 	"wikimediaantiabuse-special-abuse-review-hide-details": "Hide details",
 	"wikimediaantiabuse-special-abuse-review-edit-summary": "Edit summary",

@@ -316,8 +316,10 @@
 			"packageFiles": [
 				"dispatcher.js",
 				"mountRevisionVerdicts.js",
+				"mountCaseVerdicts.js",
 				"pollRowStatus.js",
 				"components/RevisionVerdicts.vue",
+				"components/CaseVerdicts.vue",
 				"rest.js",
 				"utils.js",
 				"components/FilterDialog.vue",
@@ -352,6 +354,7 @@
 				"wikimediaantiabuse-special-abuse-review-handled-reverted",
 				"wikimediaantiabuse-special-abuse-review-handled-revision-deleted",
 				"wikimediaantiabuse-special-abuse-review-handled-page-deleted",
+				"wikimediaantiabuse-special-abuse-review-flagged-accounts-action-error",
 				"wikimediaantiabuse-special-abuse-review-action-in-progress",
 				"wikimediaantiabuse-special-abuse-review-action-error",
 				"wikimediaantiabuse-special-abuse-review-filter-close",
@@ -381,6 +384,7 @@
 		"packageFiles": [
 			"tests/qunit/index.js",
 			"tests/qunit/mountRevisionVerdicts.test.js",
+			"tests/qunit/mountCaseVerdicts.test.js",
 			"tests/qunit/pollRowStatus.test.js",
 			"tests/qunit/rest.test.js",
 			"tests/qunit/components/RevisionVerdicts.test.js",

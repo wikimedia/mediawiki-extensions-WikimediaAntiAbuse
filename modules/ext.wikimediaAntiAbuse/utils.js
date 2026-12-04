@@ -1,12 +1,13 @@
 'use strict';
 
 /**
- * Pick a human-readable message out of a REST error body, falling back to a generic one.
+ * Pick a human-readable message out of a REST error body, falling back to the given message.
  *
  * @param {Object|null} error Parsed REST error body
+ * @param {string} fallbackMessageKey Message key to show when the body has no message
  * @return {string}
  */
-function actionErrorMessage( error ) {
+function actionErrorMessage( error, fallbackMessageKey ) {
 	const translations = error && error.messageTranslations;
 	if ( translations ) {
 		const langs = Object.keys( translations );
@@ -14,7 +15,7 @@ function actionErrorMessage( error ) {
 			return translations[ mw.config.get( 'wgUserLanguage' ) ] || translations[ langs[ 0 ] ];
 		}
 	}
-	return mw.msg( 'wikimediaantiabuse-special-abuse-review-action-error' );
+	return mw.msg( fallbackMessageKey );
 }
 
 /**

@@ -2,6 +2,7 @@
 
 // List all test files here.
 require( './mountRevisionVerdicts.test.js' );
+require( './mountCaseVerdicts.test.js' );
 require( './pollRowStatus.test.js' );
 require( './rest.test.js' );
 require( './components/RevisionVerdicts.test.js' );

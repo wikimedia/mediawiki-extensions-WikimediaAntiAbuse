@@ -90,6 +90,7 @@ const MARK_LABEL_KEYS = {
 const SEND_BACK_LABEL = 'wikimediaantiabuse-special-abuse-review-action-send-back-for-review';
 const SEND_BACK_TOOLTIP =
 	'wikimediaantiabuse-special-abuse-review-action-send-back-for-review-tooltip';
+const FALLBACK_ERROR = 'wikimediaantiabuse-special-abuse-review-action-error';
 const CONFLICTING_VERDICT_ERROR = 'wikimediaantiabuse-api-review-conflicting-verdict';
 
 const CHIPS = {
@@ -218,7 +219,7 @@ module.exports = exports = defineComponent( {
 			}
 
 			if ( !succeeded ) {
-				mw.notify( actionErrorMessage( failure ), { type: 'error' } );
+				mw.notify( actionErrorMessage( failure, FALLBACK_ERROR ), { type: 'error' } );
 				if ( failure && failure.errorKey === CONFLICTING_VERDICT_ERROR ) {
 					emit( 'status-outdated' );
 				}

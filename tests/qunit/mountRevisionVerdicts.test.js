@@ -257,7 +257,7 @@ QUnit.test( 'a mark refused as a conflicting verdict shows the server verdict an
 		} } } )
 	} );
 	this.sandbox.stub( mw.Api.prototype, 'getToken' ).returns( Promise.resolve( 'token' ) );
-	this.sandbox.stub( mw, 'notify' );
+	const notify = this.sandbox.stub( mw, 'notify' );
 
 	makeRow( 1, payloadFor(), false );
 	const refused = makeRow( 2, payloadFor(), true );
@@ -289,6 +289,11 @@ QUnit.test( 'a mark refused as a conflicting verdict shows the server verdict an
 		refused.querySelector( '.mw-wikimediaantiabuse-abuse-review-verdict-performer' ).innerHTML,
 		FIRST_REVIEWER_ATTRIBUTION,
 		'the refused row names the reviewer who recorded the verdict first'
+	);
+	assert.deepEqual(
+		notify.args,
+		[ [ '(wikimediaantiabuse-special-abuse-review-action-error)', { type: 'error' } ] ],
+		'a refused edit row reports the revision error'
 	);
 } );
 

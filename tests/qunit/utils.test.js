@@ -24,9 +24,14 @@ QUnit.test( 'falls back to the first translation when the user language is absen
 } );
 
 QUnit.test( 'falls back to the generic message when there are no translations', ( assert ) => {
-	assert.strictEqual( actionErrorMessage( null ), 'Generic failure.', 'null error' );
-	assert.strictEqual( actionErrorMessage( {} ), 'Generic failure.', 'no messageTranslations key' );
-	assert.strictEqual( actionErrorMessage( { messageTranslations: {} } ), 'Generic failure.', 'empty translations' );
+	const fallbackKey = 'wikimediaantiabuse-special-abuse-review-action-error';
+	assert.strictEqual( actionErrorMessage( null, fallbackKey ), 'Generic failure.', 'null error' );
+	assert.strictEqual( actionErrorMessage( {}, fallbackKey ), 'Generic failure.', 'no messageTranslations key' );
+	assert.strictEqual(
+		actionErrorMessage( { messageTranslations: {} }, fallbackKey ),
+		'Generic failure.',
+		'empty translations'
+	);
 } );
 
 QUnit.module( 'ext.wikimediaAntiAbuse.utils.updateFiltersOnPage', QUnit.newMwEnvironment() );
