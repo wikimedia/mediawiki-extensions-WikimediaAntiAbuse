@@ -4,6 +4,7 @@
 			"Eleassar"
 		]
 	},
+	"wikimediaantiabuse-special-abuse-review-tab-summary-mw-private-link-spam-rollback": "Urejanja v tem poštnem vhodu dodajajo povezave, ki so morda smetje in jih je treba pregledati.\n\nUporabniki s pravico vračanja si lahko ogledajo označbe za spam povezave.",
 	"abusefilter-edit-builder-vars-abuse-review-user-vandalism-flagged-count": "Število urejanj uporabnika, označenega kot vandalizem v pregledu Abuse ($1)",
 	"abusefilter-edit-builder-vars-abuse-review-user-link-spam-flagged-count": "Število urejanj uporabnika, v pregledu Abuse označenih kot smetenje s povezavami ($1)",
 	"abusefilter-edit-builder-vars-abuse-review-user-last-vandalism-flagged-age": "Sekunde od zadnjega urejanja uporabnika, označenega kot vandalizem v pregledu Abuse ($1)",
