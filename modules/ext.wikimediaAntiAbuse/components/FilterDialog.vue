@@ -12,9 +12,13 @@
 		@primary="onShowResultsButtonClick"
 		@default="onCloseButtonClick"
 	>
-		<filter-dialog-revision-filter v-model:selected-revision-ids="selectedRevisionIds">
+		<filter-dialog-revision-filter
+			v-if="!isFlaggedAccountsTab"
+			v-model:selected-revision-ids="selectedRevisionIds"
+		>
 		</filter-dialog-revision-filter>
 		<cdx-field
+			v-if="!isFlaggedAccountsTab"
 			:is-fieldset="true"
 			class="mw-wikimediaantiabuse-abuse-review-filter-dialog-show-additional-items"
 		>
@@ -46,7 +50,7 @@
 			</template>
 		</cdx-field>
 		<cdx-field
-			v-if="recentEditsDelayMinutes > 0"
+			v-if="!isFlaggedAccountsTab && recentEditsDelayMinutes > 0"
 			:is-fieldset="true"
 			class="mw-wikimediaantiabuse-abuse-review-filter-dialog-recent-edits"
 		>
@@ -73,7 +77,10 @@
 		</cdx-field>
 		<filter-dialog-username-filter v-model:selected-usernames="selectedUsernames">
 		</filter-dialog-username-filter>
-		<filter-dialog-page-filter v-model:selected-pages="selectedPages">
+		<filter-dialog-page-filter
+			v-if="!isFlaggedAccountsTab"
+			v-model:selected-pages="selectedPages"
+		>
 		</filter-dialog-page-filter>
 	</cdx-dialog>
 </template>
@@ -85,6 +92,9 @@ const { ref } = require( 'vue' ),
 	FilterDialogPageFilter = require( './FilterDialogPageFilter.vue' ),
 	FilterDialogRevisionFilter = require( './FilterDialogRevisionFilter.vue' ),
 	utils = require( './../utils.js' );
+
+// This value must be the same as AbuseReviewAccountQueue::FLAGGED_ACCOUNTS.
+const FLAGGED_ACCOUNTS_TAB = 'mw-private-flagged-accounts';
 
 // @vue/component
 module.exports = exports = {
@@ -135,6 +145,7 @@ module.exports = exports = {
 		const selectedUsernames = ref( props.initialFilters.username );
 		const selectedPages = ref( props.initialFilters.page );
 		const selectedRevisionIds = ref( props.initialFilters.revision );
+		const isFlaggedAccountsTab = props.initialFilters.tab === FLAGGED_ACCOUNTS_TAB;
 
 		function onCloseButtonClick() {
 			open.value = false;
@@ -145,6 +156,14 @@ module.exports = exports = {
 		 * causes the page to be reloaded with the selected filters applied
 		 */
 		function onShowResultsButtonClick() {
+			if ( isFlaggedAccountsTab ) {
+				utils.updateFiltersOnPage(
+					{ username: selectedUsernames.value, tab: FLAGGED_ACCOUNTS_TAB },
+					window
+				);
+				return;
+			}
+
 			const filters = {
 				username: selectedUsernames.value,
 				page: selectedPages.value,
@@ -190,6 +209,7 @@ module.exports = exports = {
 			selectedUsernames,
 			selectedPages,
 			selectedRevisionIds,
+			isFlaggedAccountsTab,
 			onCloseButtonClick,
 			onShowResultsButtonClick
 		};

@@ -813,14 +813,37 @@ class SpecialAbuseReviewTest extends SpecialAbuseReviewTestBase {
 			$this->assertSelectorMatchesOneElementInNode( $document, '.mw-wikimediaantiabuse-abuse-review-table' ),
 			self::ROW_SELECTOR
 		);
-		$this->assertNull(
+		$this->assertNotNull(
 			DOMCompat::querySelector( $document, '#mw-wikimediaantiabuse-abuse-review-filter-app' ),
-			'The Flagged accounts tab has no filters'
+			'The Flagged accounts tab has the filters'
 		);
-		$this->assertNull(
-			DOMCompat::querySelector( $document, '.mw-wikimediaantiabuse-abuse-review-filter-button' ),
-			'The Flagged accounts tab has no filter button'
+		$this->verifyFilterButtonPresent( $document, 0 );
+	}
+
+	public function testFlaggedAccountsTabFiltersByUsername(): void {
+		$this->overrideConfigValue( 'WikimediaAntiAbuseEnableFlaggedAccountsQueue', true );
+		$this->setGroupPermissions( [ 'abuse-review-viewer' => [
+			'viewsuppressed' => true,
+			'block' => true,
+			'deletedhistory' => true,
+		] ] );
+		$caseManager = $this->getServiceContainer()->get( 'WikimediaAntiAbuseAbuseReviewAccountCaseManager' );
+		$queue = AbuseReviewAccountQueue::FLAGGED_ACCOUNTS;
+		$flags = [ FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . self::PERSONAL_INFO_TAG => 3 ];
+		$account = $this->getMutableTestUser()->getUserIdentity();
+		$caseManager->openCase( $account, $queue, $flags );
+		$caseManager->openCase( $this->getMutableTestUser()->getUserIdentity(), $queue, $flags );
+
+		[ $html ] = $this->executeSpecialPage(
+			'',
+			new FauxRequest( [ 'tab' => $queue->value, 'username' => [ $account->getName() ] ] ),
+			null,
+			$this->getTestUser( [ 'abuse-review-viewer' ] )->getUser()
 		);
+
+		$document = DOMUtils::parseHTML( $html );
+		$this->verifyFilterButtonPresent( $document, 1 );
+		$this->assertSelectorMatchesOneElementInNode( $document, self::ROW_SELECTOR );
 	}
 
 	private function getBylineHtml( Element $row ): string {

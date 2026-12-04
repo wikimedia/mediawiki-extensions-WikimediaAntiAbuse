@@ -463,3 +463,56 @@ QUnit.test.each( 'Pressing primary action updates filters', {
 		'updateFiltersOnPage is called with the window object'
 	);
 } );
+
+const flaggedAccountsTabFilters = {
+	showFalsePositives: true,
+	showHandledRevisions: true,
+	showRecentEdits: true,
+	recentEditsDelayMinutes: 10,
+	username: [ 'Test', 'Testing' ],
+	page: [ 'Test' ],
+	revision: [ 123 ],
+	tab: 'mw-private-flagged-accounts'
+};
+
+QUnit.test( 'Accounts tab shows only the user field', async ( assert ) => {
+	const wrapper = mountDialog( flaggedAccountsTabFilters );
+
+	assert.deepEqual(
+		wrapper.findComponent( FilterDialogUsernameFilter ).vm.selectedUsernames,
+		[ 'Test', 'Testing' ],
+		'Username filter component has the expected initial selected usernames'
+	);
+	assert.false(
+		wrapper.findComponent( FilterDialogRevisionFilter ).exists(),
+		'Revision ID filter component is not rendered'
+	);
+	assert.false(
+		wrapper.findComponent( FilterDialogPageFilter ).exists(),
+		'Page filter component is not rendered'
+	);
+	assert.false(
+		wrapper.find( '.mw-wikimediaantiabuse-abuse-review-filter-dialog-show-additional-items' ).exists(),
+		'Show additional items field is not rendered'
+	);
+	assert.false(
+		wrapper.find( '.mw-wikimediaantiabuse-abuse-review-filter-dialog-recent-edits' ).exists(),
+		'Recent edits field is not rendered'
+	);
+} );
+
+QUnit.test( 'Accounts tab submits only the user names', async function ( assert ) {
+	const updateFiltersStub = this.sandbox.stub( utils, 'updateFiltersOnPage' );
+
+	await mountDialog( flaggedAccountsTabFilters ).find( '.cdx-dialog__footer__primary-action' ).trigger( 'click' );
+
+	assert.true(
+		updateFiltersStub.calledOnce,
+		'updateFiltersOnPage is called once when primary action is clicked'
+	);
+	assert.deepEqual(
+		updateFiltersStub.firstCall.args[ 0 ],
+		{ username: [ 'Test', 'Testing' ], tab: 'mw-private-flagged-accounts' },
+		'updateFiltersOnPage is called with the expected filters for the URL'
+	);
+} );

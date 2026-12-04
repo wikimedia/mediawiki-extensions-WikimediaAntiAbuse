@@ -141,11 +141,6 @@ abstract class AbuseReviewPager extends CodexTablePager {
 	/** Returns the HTML that the row shows when it is expanded, or null for a plain row that does not expand. */
 	abstract protected function buildRowContent( stdClass $row ): ?string;
 
-	/** Returns whether the table shows the button that opens the filters dialog. */
-	protected function isFilterShown(): bool {
-		return true;
-	}
-
 	protected function buildFlagChip( string $tag, ?int $count = null ): string {
 		// Generates:
 		// * wikimediaantiabuse-special-abuse-review-flag-chip-mw-private-personal-info
@@ -192,7 +187,7 @@ abstract class AbuseReviewPager extends CodexTablePager {
 	}
 
 	/**
-	 * Renders the button used to open the filters dialog, if isFilterShown(), along with the table caption
+	 * Renders the button used to open the filters dialog along with the table caption
 	 *
 	 * @inheritDoc
 	 */
@@ -206,7 +201,7 @@ abstract class AbuseReviewPager extends CodexTablePager {
 		return Html::rawElement(
 			'div',
 			[ 'class' => 'cdx-table__header' ],
-			$tableCaption . ( $this->isFilterShown() ? $this->getNavigationBuilder()->getFilterButton() : '' )
+			$tableCaption . $this->getNavigationBuilder()->getFilterButton()
 		);
 	}
 
@@ -214,8 +209,7 @@ abstract class AbuseReviewPager extends CodexTablePager {
 		$builder = new AbuseReviewPagerNavigationBuilder(
 			$this->getContext(),
 			$this->getRequest()->getValues(),
-			$this->numberOfFiltersApplied,
-			$this->isFilterShown()
+			$this->numberOfFiltersApplied
 		);
 		$builder->setNavClass( $this->getNavClass() );
 

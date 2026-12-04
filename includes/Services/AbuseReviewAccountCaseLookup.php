@@ -93,20 +93,23 @@ class AbuseReviewAccountCaseLookup {
 	}
 
 	/**
-	 * Returns the IndexPager query info for the cases that getCases() returns, without the limit and offset.
+	 * Returns the IndexPager query info for the cases that getCases() returns, limited to the given actors,
+	 * without the limit and offset.
 	 *
 	 * @param AbuseReviewAccountQueue $queue
 	 * @param AbuseReviewCaseState $state
 	 * @param string[] $flags The flag tags to count; must not be empty
+	 * @param int[] $actorIds Only the cases of these actors; empty for the cases of every actor
 	 */
 	public function getCaseQueryInfo(
 		AbuseReviewAccountQueue $queue,
 		AbuseReviewCaseState $state,
-		array $flags
+		array $flags,
+		array $actorIds
 	): array {
 		$dbr = $this->dbProvider->getReplicaDatabase( self::VIRTUAL_DB_DOMAIN );
 
-		return [
+		$queryInfo = [
 			'tables' => 'abuse_review_case',
 			'fields' => self::CASE_FIELDS,
 			'conds' => [
@@ -115,6 +118,37 @@ class AbuseReviewAccountCaseLookup {
 				$this->newFlagThresholdCondition( $dbr, $flags ),
 			],
 		];
+		if ( $actorIds ) {
+			$queryInfo['conds']['arc_actor'] = $actorIds;
+		}
+
+		return $queryInfo;
+	}
+
+	/**
+	 * Returns the actor IDs of the user names that have an actor, matching the names exactly.
+	 *
+	 * @param string[] $usernames
+	 * @return int[]
+	 */
+	public function getActorIdsOfUsernames( array $usernames ): array {
+		if ( !$usernames ) {
+			return [];
+		}
+
+		$result = $this->dbProvider->getReplicaDatabase()->newSelectQueryBuilder()
+			->select( 'actor_id' )
+			->from( 'actor' )
+			->where( [ 'actor_name' => $usernames ] )
+			->caller( __METHOD__ )
+			->fetchFieldValues();
+
+		$actorIds = [];
+		foreach ( $result as $actorId ) {
+			$actorIds[] = (int)$actorId;
+		}
+
+		return $actorIds;
 	}
 
 	/**

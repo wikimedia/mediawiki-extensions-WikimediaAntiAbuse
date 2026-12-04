@@ -7,6 +7,7 @@ namespace MediaWiki\Extension\WikimediaAntiAbuse\Special\Pager;
 use InvalidArgumentException;
 use MediaWiki\Context\IContextSource;
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewAccountQueue;
+use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewAccountQueueFilters;
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewCase;
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewCaseState;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountCaseLookup;
@@ -33,6 +34,9 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 	/** @var string[] */
 	private readonly array $viewableFlags;
 
+	/** @var int[] */
+	private readonly array $actorIds;
+
 	/** @var array<int,UserIdentity> */
 	private array $usersByActorId = [];
 
@@ -50,15 +54,17 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 		private readonly AbuseReviewCaseUserLookup $caseUserLookup,
 		AbuseReviewEnabledTagsProvider $enabledTagsProvider,
 		private readonly LoggerInterface $logger,
+		private readonly AbuseReviewAccountQueueFilters $filters,
 	) {
 		$this->mDb = $dbProvider->getReplicaDatabase( AbuseReviewAccountCaseLookup::VIRTUAL_DB_DOMAIN );
 		parent::__construct(
 			$context->msg( 'wikimediaantiabuse-special-abuse-review-flagged-accounts-caption' )->text(),
 			$context,
 			$linkRenderer,
-			0
+			count( $filters->usernames )
 		);
 		$this->viewableFlags = $enabledTagsProvider->getViewableReviewableTags( $context->getAuthority() );
+		$this->actorIds = $caseLookup->getActorIdsOfUsernames( $filters->usernames );
 	}
 
 	/** @inheritDoc */
@@ -120,23 +126,24 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 	}
 
 	/** @inheritDoc */
-	protected function isFilterShown(): bool {
-		return false;
-	}
-
-	/** @inheritDoc */
 	public function getQueryInfo(): array {
 		return $this->caseLookup->getCaseQueryInfo(
 			AbuseReviewAccountQueue::FLAGGED_ACCOUNTS,
 			AbuseReviewCaseState::OPEN,
-			$this->viewableFlags
+			$this->viewableFlags,
+			$this->actorIds
 		);
 	}
 
 	/** @inheritDoc */
 	public function reallyDoQuery( $offset, $limit, $order ): IResultWrapper {
-		if ( !$this->viewableFlags ) {
+		if ( !$this->viewableFlags || ( $this->filters->usernames && !$this->actorIds ) ) {
 			return new FakeResultWrapper( [] );
+		}
+		if ( $this->filters->usernames ) {
+			// An account has at most one case in a queue, so one read gets all the cases of the names.
+			$readRows = parent::reallyDoQuery( $offset, max( $limit, count( $this->actorIds ) ), $order );
+			return new FakeResultWrapper( array_slice( $this->getShownRows( $readRows ), 0, $limit ) );
 		}
 
 		$readLimit = $limit;

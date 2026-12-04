@@ -225,6 +225,16 @@ class AbuseReviewAccountCaseLookupTest extends MediaWikiIntegrationTestCase {
 		);
 	}
 
+	public function testGetActorIdsOfUsernames(): void {
+		$user = $this->getTestUser()->getUser();
+
+		$this->assertSame(
+			[ $user->getActorId() ],
+			$this->caseLookup->getActorIdsOfUsernames( [ $user->getName(), 'Unknown account' ] ),
+			'The lookup returns the actor ID of each name that has an actor'
+		);
+	}
+
 	private function getCaseId(): int {
 		return (int)$this->newSelectQueryBuilder()
 			->select( 'arc_id' )

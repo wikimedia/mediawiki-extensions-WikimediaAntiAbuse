@@ -6,6 +6,7 @@ namespace MediaWiki\Extension\WikimediaAntiAbuse\Tests\Integration\Special\Pager
 
 use MediaWiki\Context\RequestContext;
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewAccountQueue;
+use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewAccountQueueFilters;
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\FlaggedAccountCaseProperties;
 use MediaWiki\Extension\WikimediaAntiAbuse\Hooks\Handlers\ChangeTagsHandler;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountCaseLookup;
@@ -31,6 +32,7 @@ use Wikimedia\Timestamp\ConvertibleTimestamp;
  * @covers \MediaWiki\Extension\WikimediaAntiAbuse\Special\Pager\FlaggedAccountsPager
  * @covers \MediaWiki\Extension\WikimediaAntiAbuse\Special\Pager\AbuseReviewPager
  * @covers \MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountCaseLookup
+ * @covers \MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewAccountQueueFilters
  * @group Database
  */
 class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
@@ -135,14 +137,7 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 
 	public function testWarnsWhenTheReadLimitIsReached(): void {
 		$this->openCase( '20261101000000' );
-		$blockStore = $this->getServiceContainer()->getDatabaseBlockStore();
-		for ( $i = 0; $i < 20; $i++ ) {
-			$account = $this->openCase( '20261102000000' );
-			$blockStore->insertBlockWithParams( [
-				'targetUser' => $account,
-				'by' => $this->getTestSysop()->getUser(),
-			] );
-		}
+		$this->openBlockedCases();
 
 		$page = $this->renderPage( [ 'limit' => 1 ], $this->viewer );
 
@@ -158,6 +153,23 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 		$this->assertNull(
 			DOMCompat::querySelector( $page, '.cdx-table__table__empty-state' ),
 			'The page that hit the read limit has no empty state'
+		);
+	}
+
+	public function testUsernameFilterReadsPastHiddenCases(): void {
+		$shown = $this->openCase( '20261101000000' );
+		$usernames = [ ...$this->openBlockedCases(), $shown->getName() ];
+
+		$page = $this->renderPage( [ 'limit' => 1 ], $this->viewer, new AbuseReviewAccountQueueFilters( $usernames ) );
+
+		$this->assertSame(
+			[ $shown->getName() ],
+			array_values( $this->getShownAccounts( $page ) ),
+			'The hidden cases of the other names do not use up the reads before the shown case'
+		);
+		$this->assertNull(
+			DOMCompat::querySelector( DOMUtils::parseHTML( $this->outputPage->getHTML() ), '.cdx-message--warning' ),
+			'A username filter never shows the read limit warning'
 		);
 	}
 
@@ -229,6 +241,28 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 		);
 	}
 
+	public function testFiltersByUsername(): void {
+		$older = $this->openCase( '20261101000000' );
+		$this->openCase( '20261102000000' );
+		$newer = $this->openCase( '20261103000000' );
+
+		$page = $this->renderPage(
+			[],
+			$this->viewer,
+			new AbuseReviewAccountQueueFilters( [ $older->getName(), $newer->getName() ] )
+		);
+		$this->assertSame(
+			[
+				$this->caseLookup->getCase( $newer, self::QUEUE )->id => $newer->getName(),
+				$this->caseLookup->getCase( $older, self::QUEUE )->id => $older->getName(),
+			],
+			$this->getShownAccounts( $page ),
+			'The username filter keeps only the cases of the named accounts'
+		);
+		$page = $this->renderPage( [], $this->viewer, new AbuseReviewAccountQueueFilters( [ 'Unknown account' ] ) );
+		$this->assertSame( [], $this->getShownAccounts( $page ), 'A filter by names without an actor shows no rows' );
+	}
+
 	public function testEmptyForViewerWithoutFlags(): void {
 		$this->assertSame(
 			'(wikimediaantiabuse-special-abuse-review-flagged-accounts-empty-title)',
@@ -247,7 +281,27 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 		return $account;
 	}
 
-	private function renderPage( array $query, Authority $viewer ): Document {
+	/** @return string[] */
+	private function openBlockedCases(): array {
+		$blockStore = $this->getServiceContainer()->getDatabaseBlockStore();
+		$names = [];
+		for ( $i = 0; $i < 20; $i++ ) {
+			$account = $this->openCase( '20261102000000' );
+			$blockStore->insertBlockWithParams( [
+				'targetUser' => $account,
+				'by' => $this->getTestSysop()->getUser(),
+			] );
+			$names[] = $account->getName();
+		}
+
+		return $names;
+	}
+
+	private function renderPage(
+		array $query,
+		Authority $viewer,
+		AbuseReviewAccountQueueFilters $filters = new AbuseReviewAccountQueueFilters()
+	): Document {
 		$context = new RequestContext();
 		$context->setRequest( new FauxRequest( $query ) );
 		$context->setAuthority( $viewer );
@@ -263,7 +317,8 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 			$this->caseLookup,
 			$services->get( 'WikimediaAntiAbuseAbuseReviewCaseUserLookup' ),
 			$services->get( 'WikimediaAntiAbuseAbuseReviewEnabledTagsProvider' ),
-			new NullLogger()
+			new NullLogger(),
+			$filters
 		);
 
 		return DOMUtils::parseHTML( $pager->getFullOutput()->getContentHolderText() );

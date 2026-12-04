@@ -8,6 +8,7 @@ use MediaWiki\ChangeTags\ChangeTagsStore;
 use MediaWiki\CommentFormatter\RowCommentFormatter;
 use MediaWiki\Exception\ErrorPageError;
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewAccountQueue;
+use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewAccountQueueFilters;
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewQueueFilters;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewEnabledTagsProvider;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewQueueLookup;
@@ -89,9 +90,15 @@ class SpecialAbuseReview extends SpecialPage {
 		$this->getOutput()->addModules( 'ext.wikimediaAntiAbuse' );
 
 		$this->selectTab();
+		$appliedFilters = $this->parseFilters();
 		if ( $this->selectedTab === AbuseReviewAccountQueue::FLAGGED_ACCOUNTS->value ) {
+			$this->getOutput()->addHTML( '<div id="mw-wikimediaantiabuse-abuse-review-filter-app"></div>' );
 			$this->getOutput()->addHTML( $this->buildTabs() );
-			$this->flaggedAccountsTab->render( $this->getOutput(), $this->getLinkRenderer() );
+			$this->flaggedAccountsTab->render(
+				$this->getOutput(),
+				$this->getLinkRenderer(),
+				new AbuseReviewAccountQueueFilters( $this->usernamesFilter )
+			);
 			return;
 		}
 
@@ -112,7 +119,6 @@ class SpecialAbuseReview extends SpecialPage {
 		);
 		$this->getOutput()->addHtml( '<div id="mw-wikimediaantiabuse-abuse-review-filter-app"></div>' );
 
-		$appliedFilters = $this->parseFilters();
 		if ( $this->abuseReviewTag !== '' ) {
 			$this->getOutput()->addJsConfigVars( 'wgWikimediaAntiAbuseRowStatus', [
 				'queue' => $this->abuseReviewTag,

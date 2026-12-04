@@ -5,6 +5,7 @@ declare( strict_types=1 );
 namespace MediaWiki\Extension\WikimediaAntiAbuse\Special;
 
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewAccountQueue;
+use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewAccountQueueFilters;
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewCaseOffset;
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewCaseState;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountCaseLookup;
@@ -74,9 +75,13 @@ class FlaggedAccountsTab {
 	}
 
 	/**
-	 * Adds the table of the open cases that the viewer sees.
+	 * Adds the table of the open cases that the viewer sees and that match the filters.
 	 */
-	public function render( OutputPage $output, LinkRenderer $linkRenderer ): void {
+	public function render(
+		OutputPage $output,
+		LinkRenderer $linkRenderer,
+		AbuseReviewAccountQueueFilters $filters
+	): void {
 		$pager = new FlaggedAccountsPager(
 			$output->getContext(),
 			$linkRenderer,
@@ -85,7 +90,8 @@ class FlaggedAccountsTab {
 			$this->caseLookup,
 			$this->caseUserLookup,
 			$this->enabledTagsProvider,
-			$this->logger
+			$this->logger,
+			$filters
 		);
 		$output->addParserOutputContent(
 			$pager->getFullOutput(),
