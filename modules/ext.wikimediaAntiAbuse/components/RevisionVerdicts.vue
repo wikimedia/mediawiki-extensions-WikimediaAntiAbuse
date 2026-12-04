@@ -105,7 +105,7 @@ const CHIPS = {
 
 // @vue/component
 module.exports = exports = defineComponent( {
-	name: 'RowVerdicts',
+	name: 'RevisionVerdicts',
 	components: { CdxButton, CdxIcon, CdxInfoChip, CdxProgressIndicator },
 	props: {
 		revId: { type: Number, required: true },

@@ -136,7 +136,7 @@ class FlaggedEditsPagerTest extends MediaWikiIntegrationTestCase {
 
 		$mountPoint = $this->assertSelectorMatchesOneElementInNode(
 			DOMUtils::parseHTML( $html ),
-			'.mw-wikimediaantiabuse-abuse-review-verdicts-app'
+			'.mw-wikimediaantiabuse-abuse-review-revision-verdicts-app'
 		);
 		$payload = DOMCompat::getAttribute( $mountPoint, 'data-verdicts' );
 		$this->assertNotNull( $payload, 'the mount point carries the verdicts payload' );

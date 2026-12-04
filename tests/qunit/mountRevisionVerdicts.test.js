@@ -1,9 +1,9 @@
 'use strict';
 
 const { flushPromises } = require( 'vue-test-utils' );
-const { mountRowVerdicts } = require( 'ext.wikimediaAntiAbuse/mountRowVerdicts.js' );
+const { mountRevisionVerdicts } = require( 'ext.wikimediaAntiAbuse/mountRevisionVerdicts.js' );
 
-const APP_CLASS = 'mw-wikimediaantiabuse-abuse-review-verdicts-app';
+const APP_CLASS = 'mw-wikimediaantiabuse-abuse-review-revision-verdicts-app';
 const ACTIONS_SELECTOR = '.mw-wikimediaantiabuse-abuse-review-actions';
 const MARK_NO_FURTHER_ACTION_BUTTON_LABEL =
 	'(wikimediaantiabuse-special-abuse-review-action-mark-no-further-action)';
@@ -12,7 +12,7 @@ const SEND_BACK_BUTTON_LABEL =
 const FIRST_REVIEWER_ATTRIBUTION =
 	'Recorded by <a href="/wiki/User:FirstReviewer">FirstReviewer</a>';
 
-QUnit.module( 'ext.wikimediaAntiAbuse.mountRowVerdicts', QUnit.newMwEnvironment() );
+QUnit.module( 'ext.wikimediaAntiAbuse.mountRevisionVerdicts', QUnit.newMwEnvironment() );
 
 /**
  * A review row shaped the way the pager renders one: a details element holding the flag
@@ -38,7 +38,7 @@ function makeRow( revId, payload, open ) {
 	const summary = document.createElement( 'summary' );
 	const mountPoint = document.createElement( 'span' );
 	// The following classes are used here:
-	// * mw-wikimediaantiabuse-abuse-review-verdicts-app
+	// * mw-wikimediaantiabuse-abuse-review-revision-verdicts-app
 	mountPoint.className = APP_CLASS;
 	if ( payload !== null ) {
 		mountPoint.setAttribute( 'data-verdicts', JSON.stringify( payload ) );
@@ -94,7 +94,7 @@ QUnit.test( 'it mounts an app in every row', async ( assert ) => {
 	const first = makeRow( 1, payloadFor(), true );
 	const second = makeRow( 2, payloadFor(), false );
 
-	mountRowVerdicts();
+	mountRevisionVerdicts();
 	await flushPromises();
 
 	assert.strictEqual( first.querySelectorAll( 'button' ).length, 2, 'the first row offers two verdict buttons' );
@@ -105,7 +105,7 @@ QUnit.test( 'a closed row can be judged as well as an open one', async ( assert 
 	const first = makeRow( 1, payloadFor(), true );
 	const second = makeRow( 2, payloadFor(), false );
 
-	mountRowVerdicts();
+	mountRevisionVerdicts();
 	await flushPromises();
 
 	assert.false(
@@ -126,7 +126,7 @@ QUnit.test( 'a verdict closes its row and opens the next one waiting', async fun
 	const first = makeRow( 1, payloadFor(), true );
 	const second = makeRow( 2, payloadFor(), false );
 	const third = makeRow( 3, payloadFor(), false );
-	mountRowVerdicts();
+	mountRevisionVerdicts();
 	await flushPromises();
 
 	clickButton( first, MARK_NO_FURTHER_ACTION_BUTTON_LABEL );
@@ -145,7 +145,7 @@ QUnit.test( 'a verdict on a closed row leaves the queue where it stands', async 
 	const openRow = makeRow( 1, payloadFor(), true );
 	const closedRow = makeRow( 2, payloadFor(), false );
 	const waitingRow = makeRow( 3, payloadFor(), false );
-	mountRowVerdicts();
+	mountRevisionVerdicts();
 	await flushPromises();
 
 	clickButton( closedRow, MARK_NO_FURTHER_ACTION_BUTTON_LABEL );
@@ -168,7 +168,7 @@ QUnit.test( 'a verdict skips a row that is already open', async function ( asser
 	const first = makeRow( 1, payloadFor(), true );
 	const second = makeRow( 2, payloadFor(), true );
 	const third = makeRow( 3, payloadFor(), false );
-	mountRowVerdicts();
+	mountRevisionVerdicts();
 	await flushPromises();
 
 	clickButton( first, MARK_NO_FURTHER_ACTION_BUTTON_LABEL );
@@ -194,7 +194,7 @@ QUnit.test( 'a verdict skips a row a filter shows as handled', async function ( 
 		false
 	);
 	const waiting = makeRow( 4, payloadFor(), false );
-	mountRowVerdicts();
+	mountRevisionVerdicts();
 	await flushPromises();
 
 	clickButton( first, MARK_NO_FURTHER_ACTION_BUTTON_LABEL );
@@ -231,7 +231,7 @@ QUnit.test( 'a verdict skips a row the poll reports as handled', async function 
 	const first = makeRow( 1, payloadFor(), true );
 	const handledElsewhere = makeRow( 2, payloadFor(), false );
 	const waiting = makeRow( 3, payloadFor(), false );
-	mountRowVerdicts();
+	mountRevisionVerdicts();
 	await clock.tickAsync( 30000 );
 
 	clickButton( first, MARK_NO_FURTHER_ACTION_BUTTON_LABEL );
@@ -261,7 +261,7 @@ QUnit.test( 'a mark refused as a conflicting verdict shows the server verdict an
 
 	makeRow( 1, payloadFor(), false );
 	const refused = makeRow( 2, payloadFor(), true );
-	mountRowVerdicts();
+	mountRevisionVerdicts();
 	await flushPromises();
 
 	clickButton( refused, MARK_NO_FURTHER_ACTION_BUTTON_LABEL );
@@ -299,7 +299,7 @@ QUnit.test( 'sending a row back does not advance the queue', async function ( as
 
 	const first = makeRow( 1, payloadFor( { isFalsePositive: true } ), true );
 	const second = makeRow( 2, payloadFor(), false );
-	mountRowVerdicts();
+	mountRevisionVerdicts();
 	await flushPromises();
 
 	clickButton( first, SEND_BACK_BUTTON_LABEL );
@@ -315,7 +315,7 @@ QUnit.test( 'a verdict on the last row opens nothing', async function ( assert )
 	this.sandbox.stub( mw.Api.prototype, 'getToken' ).returns( Promise.resolve( 'token' ) );
 
 	const only = makeRow( 1, payloadFor(), true );
-	mountRowVerdicts();
+	mountRevisionVerdicts();
 	await flushPromises();
 
 	clickButton( only, MARK_NO_FURTHER_ACTION_BUTTON_LABEL );
@@ -327,7 +327,7 @@ QUnit.test( 'a verdict on the last row opens nothing', async function ( assert )
 QUnit.test( 'the send-back control is given a group of its own', async ( assert ) => {
 	const row = makeRow( 1, payloadFor( { isNoFurtherAction: true } ), true );
 
-	mountRowVerdicts();
+	mountRevisionVerdicts();
 	await flushPromises();
 
 	const actions = row.querySelector( ACTIONS_SELECTOR );
@@ -346,7 +346,7 @@ QUnit.test( 'a row with an unreadable payload is skipped, not fatal', async ( as
 	const anonymous = makeRow( null, payloadFor(), false );
 	const healthy = makeRow( 3, payloadFor(), false );
 
-	mountRowVerdicts();
+	mountRevisionVerdicts();
 	await flushPromises();
 
 	assert.strictEqual(
@@ -379,7 +379,7 @@ QUnit.test( 'The referrer in the query string is sent with a verdict', async fun
 		.withArgs( 'referrer' ).returns( 'echo_notification' );
 
 	const row = makeRow( 1, payloadFor(), true );
-	mountRowVerdicts();
+	mountRevisionVerdicts();
 	await flushPromises();
 
 	clickButton( row, MARK_NO_FURTHER_ACTION_BUTTON_LABEL );

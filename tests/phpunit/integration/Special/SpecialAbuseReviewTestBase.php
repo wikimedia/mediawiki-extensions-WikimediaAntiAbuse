@@ -139,7 +139,7 @@ abstract class SpecialAbuseReviewTestBase extends SpecialPageTestBase {
 	protected function getVerdictsPayload( Document|Element $node ): array {
 		$mountPoint = $this->assertSelectorMatchesOneElementInNode(
 			$node,
-			'.mw-wikimediaantiabuse-abuse-review-verdicts-app'
+			'.mw-wikimediaantiabuse-abuse-review-revision-verdicts-app'
 		);
 
 		$payload = json_decode( DOMCompat::getAttribute( $mountPoint, 'data-verdicts' ), true );

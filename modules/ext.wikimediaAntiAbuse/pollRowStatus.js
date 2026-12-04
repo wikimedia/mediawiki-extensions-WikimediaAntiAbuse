@@ -42,7 +42,7 @@ async function fetchStatuses( queue, revIds ) {
 /**
  * Show the status the server now holds for the given rows.
  *
- * @param {Map<number,Object>} rows The RowVerdicts app of each row, keyed by revision ID
+ * @param {Map<number,Object>} rows The RevisionVerdicts app of each row, keyed by revision ID
  * @param {number[]} revIds
  * @return {Promise<void>}
  */
@@ -74,7 +74,7 @@ async function refreshRows( rows, revIds ) {
  */
 class RowStatusPoller {
 	/**
-	 * @param {Map<number,Object>} rows The RowVerdicts app of each row, keyed by revision ID
+	 * @param {Map<number,Object>} rows The RevisionVerdicts app of each row, keyed by revision ID
 	 * @param {number} interval Milliseconds between two checks
 	 */
 	constructor( rows, interval ) {
@@ -136,7 +136,7 @@ class RowStatusPoller {
 /**
  * Keep the rows on screen up to date while other reviewers work on the same queue.
  *
- * @param {Map<number,Object>} rows The RowVerdicts app of each row, keyed by revision ID
+ * @param {Map<number,Object>} rows The RevisionVerdicts app of each row, keyed by revision ID
  */
 function pollRowStatus( rows ) {
 	const config = mw.config.get( 'wgWikimediaAntiAbuseRowStatus' );

@@ -228,7 +228,7 @@ class FlaggedEditsPager extends AbuseReviewPager {
 		$mountPoint = Html::element(
 			'span',
 			[
-				'class' => 'mw-wikimediaantiabuse-abuse-review-verdicts-app',
+				'class' => 'mw-wikimediaantiabuse-abuse-review-revision-verdicts-app',
 				'data-verdicts' => json_encode( [
 					'tag' => $this->filters->abuseReviewTag,
 					'isFalsePositive' => $heldVerdict === 'falsePositive',

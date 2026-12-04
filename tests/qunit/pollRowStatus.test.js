@@ -199,7 +199,7 @@ QUnit.test( 'failed requests never wait more than eight intervals', async functi
 /**
  * @param {Object} sandbox
  * @param {number[]} revIds
- * @return {Map<number,Object>} A stand-in for the RowVerdicts app of each revision
+ * @return {Map<number,Object>} A stand-in for the RevisionVerdicts app of each revision
  */
 function makeRows( sandbox, revIds ) {
 	return new Map( revIds.map( ( revId ) => [

@@ -1,16 +1,16 @@
 'use strict';
 
 const Vue = require( 'vue' );
-const RowVerdicts = require( './components/RowVerdicts.vue' );
+const RevisionVerdicts = require( './components/RevisionVerdicts.vue' );
 const { pollRowStatus, refreshRows } = require( './pollRowStatus.js' );
 
-const APP_SELECTOR = '.mw-wikimediaantiabuse-abuse-review-verdicts-app';
+const APP_SELECTOR = '.mw-wikimediaantiabuse-abuse-review-revision-verdicts-app';
 const ROW_SELECTOR = '.mw-wikimediaantiabuse-abuse-review-row';
 const DETAILS_SELECTOR = '.mw-wikimediaantiabuse-abuse-review-row__details';
 const HANDLED_SELECTOR =
 	'.mw-wikimediaantiabuse-abuse-review-verdicts[data-verdict-held],' +
 	'.mw-wikimediaantiabuse-abuse-review-verdicts[data-handled-outside-abuse-review]';
-const ID_PREFIX = 'mw-wikimediaantiabuse-abuse-review-row-';
+const ID_PREFIX = 'mw-wikimediaantiabuse-abuse-review-revision-';
 
 /**
  * Whether the row is already handled, so the queue steps over it. A filter can show a
@@ -76,7 +76,7 @@ function advanceQueue( row, verdict ) {
  * Mount one app per row. Only a row's verdict buttons are Vue; the rest of the queue
  * arrives as HTML from the server.
  */
-function mountRowVerdicts() {
+function mountRevisionVerdicts() {
 	const referrer = mw.util.getParamValue( 'referrer' ) || '';
 
 	const rows = new Map();
@@ -103,7 +103,7 @@ function mountRowVerdicts() {
 		}
 
 		const details = row.querySelector( DETAILS_SELECTOR );
-		const app = Vue.createMwApp( RowVerdicts, Object.assign( {}, props, {
+		const app = Vue.createMwApp( RevisionVerdicts, Object.assign( {}, props, {
 			revId,
 			detailsElement: details,
 			actionsElement: makeActionsGroup( row ),
@@ -124,4 +124,4 @@ function mountRowVerdicts() {
 	pollRowStatus( rows );
 }
 
-module.exports = { mountRowVerdicts };
+module.exports = { mountRevisionVerdicts };

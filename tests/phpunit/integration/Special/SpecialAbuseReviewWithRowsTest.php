@@ -643,7 +643,7 @@ class SpecialAbuseReviewWithRowsTest extends SpecialAbuseReviewTestBase {
 				'',
 				DOMCompat::getInnerHTML( $this->assertSelectorMatchesOneElementInNode(
 					$tableRow,
-					'.mw-wikimediaantiabuse-abuse-review-verdicts-app'
+					'.mw-wikimediaantiabuse-abuse-review-revision-verdicts-app'
 				) ),
 				'the server leaves the verdict area for the browser to draw'
 			);

@@ -1,10 +1,10 @@
 'use strict';
 
 // List all test files here.
-require( './mountRowVerdicts.test.js' );
+require( './mountRevisionVerdicts.test.js' );
 require( './pollRowStatus.test.js' );
 require( './rest.test.js' );
-require( './components/RowVerdicts.test.js' );
+require( './components/RevisionVerdicts.test.js' );
 require( './utils.test.js' );
 require( './components/FilterDialog.test.js' );
 require( './components/FilterDialogMultiselectLookup.test.js' );

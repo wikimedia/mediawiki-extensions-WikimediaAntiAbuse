@@ -3,7 +3,7 @@
 const { mount, flushPromises } = require( 'vue-test-utils' );
 // Reached by module name: the component requires the synthetic codex.js that only exists
 // inside its own CodexModule.
-const RowVerdicts = require( 'ext.wikimediaAntiAbuse/components/RowVerdicts.vue' );
+const RevisionVerdicts = require( 'ext.wikimediaAntiAbuse/components/RevisionVerdicts.vue' );
 
 const MARK_FALSE_POSITIVE =
 	'(wikimediaantiabuse-special-abuse-review-action-mark-false-positive)';
@@ -25,7 +25,7 @@ const RETURNED_ATTRIBUTION =
 
 const mounted = [];
 
-QUnit.module( 'ext.wikimediaAntiAbuse.RowVerdicts', QUnit.newMwEnvironment( {
+QUnit.module( 'ext.wikimediaAntiAbuse.RevisionVerdicts', QUnit.newMwEnvironment( {
 	beforeEach() {
 		mw.config.set( 'wgWikimediaAntiAbuseViewerBylines', {
 			recorded: RECORDED_ATTRIBUTION,
@@ -67,7 +67,7 @@ const mountRow = ( given, options ) => {
 	props.detailsElement = makeDetails( props.isOpen !== false );
 	delete props.isOpen;
 
-	const wrapper = mount( RowVerdicts, Object.assign( {
+	const wrapper = mount( RevisionVerdicts, Object.assign( {
 		// $i18n is installed by createMwApp, which mounting the component directly bypasses.
 		global: { mocks: { $i18n: ( key ) => ( { text: () => mw.msg( key ) } ) } },
 		props
