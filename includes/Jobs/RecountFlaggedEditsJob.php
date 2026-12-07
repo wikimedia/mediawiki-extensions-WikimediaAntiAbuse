@@ -38,7 +38,7 @@ class RecountFlaggedEditsJob extends Job {
 	public const string TYPE = 'wikimediaAntiAbuseRecountFlaggedEdits';
 
 	/** Flags on edits older than this number of days do not count. */
-	private const int MAX_FLAGGED_EDIT_AGE_DAYS = 30;
+	public const int MAX_FLAGGED_EDIT_AGE_DAYS = 30;
 
 	public function __construct(
 		array $params,
