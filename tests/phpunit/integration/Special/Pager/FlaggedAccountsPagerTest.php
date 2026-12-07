@@ -294,6 +294,45 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 		);
 	}
 
+	public function testPagesThroughOpenAndReviewedCasesInOrder(): void {
+		$reviewer = $this->getTestUser()->getUserIdentity();
+		$names = [];
+		foreach ( [ '20261101', '20261102', '20261103', '20261104', '20261105' ] as $i => $day ) {
+			$account = $this->openCase( $day . '000000' );
+			if ( $i % 2 === 0 ) {
+				ConvertibleTimestamp::setFakeTime( $day . '120000' );
+				$this->caseManager->markCaseNoFurtherAction(
+					$this->caseLookup->getCase( $account, self::QUEUE ),
+					$reviewer
+				);
+			}
+			array_unshift( $names, $account->getName() );
+		}
+		$filters = new AbuseReviewAccountQueueFilters( includeReviewedCases: true );
+
+		$query = [ 'limit' => 2 ];
+		$pages = [];
+		for ( $i = 0; $i < 3; $i++ ) {
+			$page = $this->renderPage( $query, $this->viewer, $filters );
+			$pages[] = array_values( $this->getShownAccounts( $page ) );
+			$query = $this->getLinkQuery( $page, 'next' ) ?? [];
+		}
+
+		$this->assertSame(
+			$names,
+			array_merge( ...$pages ),
+			'The pages list the open and reviewed cases newest first, each once'
+		);
+		$this->assertSame( [], $query, 'The last page has no next link' );
+		$this->assertSame(
+			$pages[1],
+			array_values( $this->getShownAccounts(
+				$this->renderPage( $this->getLinkQuery( $page, 'prev' ), $this->viewer, $filters )
+			) ),
+			'The previous link of the last page leads to the second page'
+		);
+	}
+
 	public function testEmptyForViewerWithoutFlags(): void {
 		$this->assertSame(
 			'(wikimediaantiabuse-special-abuse-review-flagged-accounts-empty-title)',
@@ -358,6 +397,17 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 		);
 
 		return DOMUtils::parseHTML( $pager->getFullOutput()->getContentHolderText() );
+	}
+
+	/** Returns the query of the paging link with the given rel, or null if the page has no such link. */
+	private function getLinkQuery( Document $page, string $rel ): ?array {
+		$link = DOMCompat::querySelector( $page, "a[rel=\"$rel\"][href]" );
+		if ( !$link ) {
+			return null;
+		}
+		parse_str( (string)parse_url( DOMCompat::getAttribute( $link, 'href' ), PHP_URL_QUERY ), $query );
+
+		return array_intersect_key( $query, array_flip( [ 'offset', 'dir', 'limit' ] ) );
 	}
 
 	/** @return array<int,string> */

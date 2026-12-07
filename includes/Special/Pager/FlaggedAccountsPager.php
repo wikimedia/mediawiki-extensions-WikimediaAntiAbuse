@@ -45,6 +45,9 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 
 	private bool $readLimitReached = false;
 
+	/** The state of the cases that getQueryInfo() selects */
+	private AbuseReviewCaseState $queryState = AbuseReviewCaseState::OPEN;
+
 	public function __construct(
 		IContextSource $context,
 		LinkRenderer $linkRenderer,
@@ -132,7 +135,7 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 	public function getQueryInfo(): array {
 		return $this->caseLookup->getCaseQueryInfo(
 			AbuseReviewAccountQueue::FLAGGED_ACCOUNTS,
-			$this->filters,
+			$this->queryState,
 			$this->viewableFlags,
 			$this->actorIds
 		);
@@ -145,7 +148,7 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 		}
 		if ( $this->filters->usernames ) {
 			// An account has at most one case in a queue, so one read gets all the cases of the names.
-			$readRows = parent::reallyDoQuery( $offset, max( $limit, count( $this->actorIds ) ), $order );
+			$readRows = $this->readRows( $offset, max( $limit, count( $this->actorIds ) ), $order );
 			return new FakeResultWrapper( array_slice( $this->getShownRows( $readRows ), 0, $limit ) );
 		}
 
@@ -153,7 +156,7 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 		if ( $order !== $this->getQueryOrder() ) {
 			$readLimit = max( $limit, self::PREV_NEXT_LINK_CHECK_BATCH_SIZE );
 		}
-		$readRows = parent::reallyDoQuery( $offset, $readLimit, $order );
+		$readRows = $this->readRows( $offset, $readLimit, $order );
 		$shownRows = $this->getShownRows( $readRows );
 		$reads = 1;
 		while (
@@ -184,10 +187,39 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 		$includeOffset = $this->mIncludeOffset;
 		$this->mIncludeOffset = false;
 		try {
-			return parent::reallyDoQuery( "$lastRow->arc_updated_timestamp|$lastRow->arc_id", $limit, $order );
+			return $this->readRows( "$lastRow->arc_updated_timestamp|$lastRow->arc_id", $limit, $order );
 		} finally {
 			$this->mIncludeOffset = $includeOffset;
 		}
+	}
+
+	/**
+	 * Reads the open cases, and the reviewed ones if the filters ask for them. Each state has its own query, so
+	 * that both use the arc_queue_id_state_timestamp index for their order; one query for both sorts all their rows.
+	 */
+	private function readRows( string $offset, int $limit, bool $order ): IResultWrapper {
+		if ( !$this->filters->includeReviewedCases ) {
+			return parent::reallyDoQuery( $offset, $limit, $order );
+		}
+
+		$rows = [];
+		try {
+			foreach ( [ AbuseReviewCaseState::OPEN, AbuseReviewCaseState::HANDLED ] as $state ) {
+				$this->queryState = $state;
+				$rows = array_merge( $rows, iterator_to_array( parent::reallyDoQuery( $offset, $limit, $order ) ) );
+			}
+		} finally {
+			$this->queryState = AbuseReviewCaseState::OPEN;
+		}
+		usort( $rows, static fn ( stdClass $a, stdClass $b ): int =>
+			[ $a->arc_updated_timestamp, (int)$a->arc_id ] <=> [ $b->arc_updated_timestamp, (int)$b->arc_id ]
+		);
+		if ( $order === self::QUERY_DESCENDING ) {
+			$rows = array_reverse( $rows );
+		}
+
+		// Each query read up to $limit rows after the offset, so the first $limit rows of both are the next rows.
+		return new FakeResultWrapper( array_slice( $rows, 0, $limit ) );
 	}
 
 	/** @return stdClass[] */
