@@ -18,6 +18,7 @@ use MediaWiki\Request\FauxRequest;
 use MediaWiki\SpecialPage\SpecialPage;
 use MediaWiki\Tests\Unit\HtmlAssertionHelperTrait;
 use MediaWiki\Tests\Unit\Permissions\MockAuthorityTrait;
+use MediaWiki\User\User;
 use MediaWiki\User\UserIdentity;
 use MediaWiki\User\UserIdentityValue;
 use MediaWikiIntegrationTestCase;
@@ -137,7 +138,7 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 
 	public function testWarnsWhenTheReadLimitIsReached(): void {
 		$this->openCase( '20261101000000' );
-		$this->openBlockedCases();
+		$this->openBlockedCases( 20 );
 
 		$page = $this->renderPage( [ 'limit' => 1 ], $this->viewer );
 
@@ -158,7 +159,7 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 
 	public function testUsernameFilterReadsPastHiddenCases(): void {
 		$shown = $this->openCase( '20261101000000' );
-		$usernames = [ ...$this->openBlockedCases(), $shown->getName() ];
+		$usernames = [ ...$this->openBlockedCases( 20 ), $shown->getName() ];
 
 		$page = $this->renderPage( [ 'limit' => 1 ], $this->viewer, new AbuseReviewAccountQueueFilters( $usernames ) );
 
@@ -199,14 +200,7 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 
 	public function testPreviousLinksPastManyHiddenAccounts(): void {
 		$this->openCase( '20261103000000' );
-		$blockStore = $this->getServiceContainer()->getDatabaseBlockStore();
-		for ( $i = 0; $i < 60; $i++ ) {
-			$account = $this->openCase( '20261102000000' );
-			$blockStore->insertBlockWithParams( [
-				'targetUser' => $account,
-				'by' => $this->getTestSysop()->getUser(),
-			] );
-		}
+		$this->openBlockedCases( 51 );
 		$this->openCase( '20261101000000' );
 
 		$page = $this->renderPage( [ 'offset' => $this->getDb()->timestamp( '20261102000000' ) ], $this->viewer );
@@ -319,17 +313,22 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 	}
 
 	/** @return string[] */
-	private function openBlockedCases(): array {
+	private function openBlockedCases( int $count ): array {
+		ConvertibleTimestamp::setFakeTime( '20261102000000' );
 		$blockStore = $this->getServiceContainer()->getDatabaseBlockStore();
 		$names = [];
-		for ( $i = 0; $i < 20; $i++ ) {
-			$account = $this->openCase( '20261102000000' );
+		$dbw = $this->getDb();
+		$dbw->startAtomic( __METHOD__ );
+		for ( $i = 0; $i < $count; $i++ ) {
+			$account = User::createNew( "Blocked account $i" );
+			$this->caseManager->openCase( $account, self::QUEUE, self::VANDALISM_FLAGS );
 			$blockStore->insertBlockWithParams( [
 				'targetUser' => $account,
 				'by' => $this->getTestSysop()->getUser(),
 			] );
 			$names[] = $account->getName();
 		}
+		$dbw->endAtomic( __METHOD__ );
 
 		return $names;
 	}
