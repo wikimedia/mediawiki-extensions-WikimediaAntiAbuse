@@ -41,11 +41,12 @@ module.exports = exports = defineComponent( {
 	components: { CdxButton, CdxIcon, CdxInfoChip, CdxProgressIndicator },
 	props: {
 		caseId: { type: Number, required: true },
-		updated: { type: String, required: true }
+		updated: { type: String, required: true },
+		isNoFurtherAction: { type: Boolean, default: false }
 	},
 	setup( props ) {
 		const busy = ref( false );
-		const verdict = ref( null );
+		const verdict = ref( props.isNoFurtherAction ? 'noFurtherAction' : null );
 
 		const markNoFurtherAction = async () => {
 			if ( busy.value ) {

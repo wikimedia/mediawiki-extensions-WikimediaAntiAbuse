@@ -87,7 +87,7 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 		);
 		$this->assertNull( DOMCompat::querySelector( $page, 'details' ), 'The rows do not expand' );
 		$this->assertSame(
-			'{"updated":"20261103000000"}',
+			'{"updated":"20261103000000","isNoFurtherAction":false}',
 			DOMCompat::getAttribute(
 				$this->assertSelectorMatchesOneElementInNode(
 					$page,
@@ -261,6 +261,43 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 		);
 		$page = $this->renderPage( [], $this->viewer, new AbuseReviewAccountQueueFilters( [ 'Unknown account' ] ) );
 		$this->assertSame( [], $this->getShownAccounts( $page ), 'A filter by names without an actor shows no rows' );
+	}
+
+	public function testListsReviewedCasesWhenAsked(): void {
+		$open = $this->openCase( '20261101000000' );
+		$reviewed = $this->openCase( '20261102000000' );
+		ConvertibleTimestamp::setFakeTime( '20261105000000' );
+		$this->caseManager->markCaseNoFurtherAction(
+			$this->caseLookup->getCase( $reviewed, self::QUEUE ),
+			$this->getTestUser()->getUserIdentity()
+		);
+		$closed = $this->openCase( '20261103000000' );
+		$this->caseManager->closeCase( $this->caseLookup->getCase( $closed, self::QUEUE ) );
+		$defaultPage = $this->renderPage( [], $this->viewer );
+
+		$this->assertSame(
+			[ $open->getName() ],
+			array_values( $this->getShownAccounts( $defaultPage ) ),
+			'By default the page lists only the open cases'
+		);
+		$page = $this->renderPage(
+			[],
+			$this->viewer,
+			new AbuseReviewAccountQueueFilters( includeReviewedCases: true )
+		);
+		$this->assertSame(
+			[ $reviewed->getName(), $open->getName() ],
+			array_values( $this->getShownAccounts( $page ) ),
+			'Including reviewed cases adds the case a reviewer handled, not the case a block closed'
+		);
+		$this->assertSame(
+			'{"updated":"20261105000000","isNoFurtherAction":true}',
+			DOMCompat::getAttribute(
+				$this->assertSelectorMatchesOneElementInNode( $page, 'tbody tr:first-child [data-verdicts]' ),
+				'data-verdicts'
+			),
+			'The row of a reviewed case says that it needs no further action'
+		);
 	}
 
 	public function testEmptyForViewerWithoutFlags(): void {

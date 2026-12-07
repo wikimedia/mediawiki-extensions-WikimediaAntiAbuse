@@ -151,6 +151,11 @@ QUnit.test.each( 'Renders correctly when opened', {
 		'.mw-wikimediaantiabuse-abuse-review-filter-dialog-show-additional-items'
 	);
 
+	assert.false(
+		wrapper.find( '.mw-wikimediaantiabuse-abuse-review-filter-dialog-show-handled-accounts' ).exists(),
+		'Show handled accounts field is not rendered on an edit tab'
+	);
+
 	const helpText = showAdditionalItemsField.find( '.cdx-field__help-text' );
 	assert.strictEqual(
 		helpText.text(),
@@ -475,13 +480,26 @@ const flaggedAccountsTabFilters = {
 	tab: 'mw-private-flagged-accounts'
 };
 
-QUnit.test( 'Accounts tab shows only the user field', async ( assert ) => {
+QUnit.test( 'Accounts tab shows only user and handled fields', async ( assert ) => {
 	const wrapper = mountDialog( flaggedAccountsTabFilters );
 
 	assert.deepEqual(
 		wrapper.findComponent( FilterDialogUsernameFilter ).vm.selectedUsernames,
 		[ 'Test', 'Testing' ],
 		'Username filter component has the expected initial selected usernames'
+	);
+	const handledAccountsField = wrapper.find(
+		'.mw-wikimediaantiabuse-abuse-review-filter-dialog-show-handled-accounts'
+	);
+	assert.strictEqual(
+		handledAccountsField.find( '.cdx-checkbox' ).text(),
+		'(wikimediaantiabuse-special-abuse-review-show-handled-accounts)',
+		'Show handled accounts checkbox has the accounts label'
+	);
+	assert.strictEqual(
+		handledAccountsField.find( '.cdx-field__help-text' ).text(),
+		'(wikimediaantiabuse-special-abuse-review-filter-show-handled-accounts-help)',
+		'Show handled accounts field has the accounts help text'
 	);
 	assert.false(
 		wrapper.findComponent( FilterDialogRevisionFilter ).exists(),
@@ -501,10 +519,28 @@ QUnit.test( 'Accounts tab shows only the user field', async ( assert ) => {
 	);
 } );
 
-QUnit.test( 'Accounts tab submits only the user names', async function ( assert ) {
+QUnit.test( 'Accounts tab sends handled accounts when ticked', async function ( assert ) {
 	const updateFiltersStub = this.sandbox.stub( utils, 'updateFiltersOnPage' );
 
 	await mountDialog( flaggedAccountsTabFilters ).find( '.cdx-dialog__footer__primary-action' ).trigger( 'click' );
+
+	assert.true(
+		updateFiltersStub.calledOnce,
+		'updateFiltersOnPage is called once when primary action is clicked'
+	);
+	assert.deepEqual(
+		updateFiltersStub.firstCall.args[ 0 ],
+		{ username: [ 'Test', 'Testing' ], tab: 'mw-private-flagged-accounts', wpShowHandledRevisions: 1 },
+		'updateFiltersOnPage is called with the expected filters for the URL'
+	);
+} );
+
+QUnit.test( 'Accounts tab omits handled accounts when unticked', async function ( assert ) {
+	const updateFiltersStub = this.sandbox.stub( utils, 'updateFiltersOnPage' );
+	const wrapper = mountDialog( flaggedAccountsTabFilters );
+
+	await wrapper.find( 'input[name="filter-show-handled-accounts"]' ).setValue( false );
+	await wrapper.find( '.cdx-dialog__footer__primary-action' ).trigger( 'click' );
 
 	assert.true(
 		updateFiltersStub.calledOnce,

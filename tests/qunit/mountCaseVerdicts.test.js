@@ -8,13 +8,13 @@ const MARK_NO_FURTHER_ACTION_BUTTON_LABEL =
 
 QUnit.module( 'ext.wikimediaAntiAbuse.mountCaseVerdicts', QUnit.newMwEnvironment() );
 
-function makeAccountRow() {
+function makeAccountRow( verdicts = '{"updated":"20261201000000"}' ) {
 	const table = document.createElement( 'table' );
 	table.innerHTML = '<tbody><tr class="mw-wikimediaantiabuse-abuse-review-row">' +
 		'<td class="cdx-table-pager__col--flags">' +
 		'<span class="mw-wikimediaantiabuse-abuse-review-row__tags"></span>' +
 		'<span class="mw-wikimediaantiabuse-abuse-review-case-verdicts-app" data-case-id="7" ' +
-		'data-verdicts=\'{"updated":"20261201000000"}\'></span>' +
+		'data-verdicts=\'' + verdicts + '\'></span>' +
 		'</td></tr></tbody>';
 	document.getElementById( 'qunit-fixture' ).appendChild( table );
 	return table.querySelector( 'tr' );
@@ -72,5 +72,17 @@ QUnit.test( 'a recorded verdict shows its chip', async function ( assert ) {
 		row.querySelector( '.cdx-info-chip__text' ).textContent.trim(),
 		'(wikimediaantiabuse-special-abuse-review-verdict-chip-no-further-action)',
 		'the row shows the verdict in place of the button'
+	);
+} );
+
+QUnit.test( 'a handled account row starts with its chip', ( assert ) => {
+	const row = makeAccountRow( '{"updated":"20261201000000","isNoFurtherAction":true}' );
+	mountCaseVerdicts();
+
+	assert.strictEqual( row.querySelectorAll( 'button' ).length, 0, 'the handled row offers no verdict button' );
+	assert.strictEqual(
+		row.querySelector( '.cdx-info-chip__text' ).textContent.trim(),
+		'(wikimediaantiabuse-special-abuse-review-verdict-chip-no-further-action)',
+		'the handled row shows the verdict chip on load'
 	);
 } );

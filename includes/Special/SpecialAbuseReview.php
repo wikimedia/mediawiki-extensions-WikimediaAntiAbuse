@@ -97,7 +97,10 @@ class SpecialAbuseReview extends SpecialPage {
 			$this->flaggedAccountsTab->render(
 				$this->getOutput(),
 				$this->getLinkRenderer(),
-				new AbuseReviewAccountQueueFilters( $this->usernamesFilter )
+				new AbuseReviewAccountQueueFilters(
+					$this->usernamesFilter,
+					includeReviewedCases: $this->includeHandledRevisions
+				)
 			);
 			return;
 		}

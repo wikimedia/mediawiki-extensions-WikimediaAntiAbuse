@@ -13,6 +13,7 @@ readonly class AbuseReviewAccountQueueFilters {
 	public function __construct(
 		/** @var string[] */
 		public array $usernames = [],
+		public bool $includeReviewedCases = false,
 	) {
 	}
 }

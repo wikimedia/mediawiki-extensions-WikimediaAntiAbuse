@@ -50,6 +50,30 @@
 			</template>
 		</cdx-field>
 		<cdx-field
+			v-if="isFlaggedAccountsTab"
+			:is-fieldset="true"
+			class="mw-wikimediaantiabuse-abuse-review-filter-dialog-show-handled-accounts"
+		>
+			<template #label>
+				{{ $i18n(
+					'wikimediaantiabuse-special-abuse-review-filter-verdicts-header'
+				).text() }}
+			</template>
+			<cdx-checkbox
+				v-model="showHandledRevisionsCheckboxValue"
+				name="filter-show-handled-accounts"
+			>
+				{{ $i18n(
+					'wikimediaantiabuse-special-abuse-review-show-handled-accounts'
+				).text() }}
+			</cdx-checkbox>
+			<template #help-text>
+				{{ $i18n(
+					'wikimediaantiabuse-special-abuse-review-filter-show-handled-accounts-help'
+				).text() }}
+			</template>
+		</cdx-field>
+		<cdx-field
 			v-if="!isFlaggedAccountsTab && recentEditsDelayMinutes > 0"
 			:is-fieldset="true"
 			class="mw-wikimediaantiabuse-abuse-review-filter-dialog-recent-edits"
@@ -114,8 +138,8 @@ module.exports = exports = {
 		 * Requires the following keys:
 		 *  - showFalsePositives: Boolean. If true, show revisions that have
 		 *      been marked as false positives
-		 *  - showHandledRevisions: Boolean. If true, show revisions that have
-		 *      been marked as no further action
+		 *  - showHandledRevisions: Boolean. If true, show revisions or accounts
+		 *      that have been marked as no further action
 		 *  - showRecentEdits: Boolean. If true, show the revisions that the
 		 *      queue hides because they are recent
 		 *  - recentEditsDelayMinutes: Number. The number of minutes for which
@@ -157,10 +181,14 @@ module.exports = exports = {
 		 */
 		function onShowResultsButtonClick() {
 			if ( isFlaggedAccountsTab ) {
-				utils.updateFiltersOnPage(
-					{ username: selectedUsernames.value, tab: FLAGGED_ACCOUNTS_TAB },
-					window
-				);
+				const accountFilters = {
+					username: selectedUsernames.value,
+					tab: FLAGGED_ACCOUNTS_TAB
+				};
+				if ( showHandledRevisionsCheckboxValue.value ) {
+					accountFilters.wpShowHandledRevisions = 1;
+				}
+				utils.updateFiltersOnPage( accountFilters, window );
 				return;
 			}
 

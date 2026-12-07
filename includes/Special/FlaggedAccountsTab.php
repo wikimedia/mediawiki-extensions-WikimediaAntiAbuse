@@ -75,7 +75,7 @@ class FlaggedAccountsTab {
 	}
 
 	/**
-	 * Adds the table of the open cases that the viewer sees and that match the filters.
+	 * Adds the table of the cases that the viewer sees and that match the filters.
 	 */
 	public function render(
 		OutputPage $output,

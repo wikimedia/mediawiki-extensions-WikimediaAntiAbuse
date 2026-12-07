@@ -5,6 +5,7 @@ declare( strict_types=1 );
 namespace MediaWiki\Extension\WikimediaAntiAbuse\Services;
 
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewAccountQueue;
+use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewAccountQueueFilters;
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewCase;
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewCaseOffset;
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewCaseState;
@@ -93,28 +94,34 @@ class AbuseReviewAccountCaseLookup {
 	}
 
 	/**
-	 * Returns the IndexPager query info for the cases that getCases() returns, limited to the given actors,
-	 * without the limit and offset.
+	 * Returns the IndexPager query info for the open cases of the queue, and the reviewed ones if asked, with enough
+	 * flags of the given types, limited to the given actors, without the limit and offset.
 	 *
 	 * @param AbuseReviewAccountQueue $queue
-	 * @param AbuseReviewCaseState $state
+	 * @param AbuseReviewAccountQueueFilters $filters
 	 * @param string[] $flags The flag tags to count; must not be empty
 	 * @param int[] $actorIds Only the cases of these actors; empty for the cases of every actor
 	 */
 	public function getCaseQueryInfo(
 		AbuseReviewAccountQueue $queue,
-		AbuseReviewCaseState $state,
+		AbuseReviewAccountQueueFilters $filters,
 		array $flags,
 		array $actorIds
 	): array {
 		$dbr = $this->dbProvider->getReplicaDatabase( self::VIRTUAL_DB_DOMAIN );
+		$stateCondition = $dbr->expr( 'arc_state', '=', AbuseReviewCaseState::OPEN->value );
+		if ( $filters->includeReviewedCases ) {
+			$reviewedCondition = $dbr->expr( 'arc_state', '=', AbuseReviewCaseState::HANDLED->value )
+				->and( 'arc_handled_by_actor', '!=', 0 );
+			$stateCondition = $stateCondition->orExpr( $reviewedCondition );
+		}
 
 		$queryInfo = [
 			'tables' => 'abuse_review_case',
 			'fields' => self::CASE_FIELDS,
 			'conds' => [
 				'arc_queue_id' => $queue->getId(),
-				'arc_state' => $state->value,
+				$stateCondition,
 				$this->newFlagThresholdCondition( $dbr, $flags ),
 			],
 		];

@@ -846,6 +846,36 @@ class SpecialAbuseReviewTest extends SpecialAbuseReviewTestBase {
 		$this->assertSelectorMatchesOneElementInNode( $document, self::ROW_SELECTOR );
 	}
 
+	public function testFlaggedAccountsTabIncludesHandledAccounts(): void {
+		$this->overrideConfigValue( 'WikimediaAntiAbuseEnableFlaggedAccountsQueue', true );
+		$this->setGroupPermissions( [ 'abuse-review-viewer' => [
+			'viewsuppressed' => true,
+			'block' => true,
+			'deletedhistory' => true,
+		] ] );
+		$services = $this->getServiceContainer();
+		$caseManager = $services->get( 'WikimediaAntiAbuseAbuseReviewAccountCaseManager' );
+		$queue = AbuseReviewAccountQueue::FLAGGED_ACCOUNTS;
+		$flags = [ FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . self::PERSONAL_INFO_TAG => 3 ];
+		$account = $this->getMutableTestUser()->getUserIdentity();
+		$caseManager->openCase( $account, $queue, $flags );
+		$caseManager->markCaseNoFurtherAction(
+			$services->get( 'WikimediaAntiAbuseAbuseReviewAccountCaseLookup' )->getCase( $account, $queue ),
+			$this->getTestUser()->getUserIdentity()
+		);
+
+		[ $html ] = $this->executeSpecialPage(
+			'',
+			new FauxRequest( [ 'tab' => $queue->value, 'wpShowHandledRevisions' => 1 ] ),
+			null,
+			$this->getTestUser( [ 'abuse-review-viewer' ] )->getUser()
+		);
+
+		$document = DOMUtils::parseHTML( $html );
+		$this->verifyFilterButtonPresent( $document, 1 );
+		$this->assertSelectorMatchesOneElementInNode( $document, self::ROW_SELECTOR );
+	}
+
 	private function getBylineHtml( Element $row ): string {
 		$bylineHtml = $this->getVerdictsPayload( $row )['attributionHtml'];
 		$this->assertIsString( $bylineHtml, 'the row hands the client a byline naming who last acted on its flag' );

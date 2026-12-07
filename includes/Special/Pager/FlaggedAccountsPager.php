@@ -61,7 +61,7 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 			$context->msg( 'wikimediaantiabuse-special-abuse-review-flagged-accounts-caption' )->text(),
 			$context,
 			$linkRenderer,
-			count( $filters->usernames )
+			count( $filters->usernames ) + (int)$filters->includeReviewedCases
 		);
 		$this->viewableFlags = $enabledTagsProvider->getViewableReviewableTags( $context->getAuthority() );
 		$this->actorIds = $caseLookup->getActorIdsOfUsernames( $filters->usernames );
@@ -114,7 +114,10 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 		$mountPoint = Html::element( 'span', [
 			'class' => 'mw-wikimediaantiabuse-abuse-review-case-verdicts-app',
 			'data-case-id' => $case->id,
-			'data-verdicts' => json_encode( [ 'updated' => $case->updatedTimestamp ], JSON_THROW_ON_ERROR ),
+			'data-verdicts' => json_encode( [
+				'updated' => $case->updatedTimestamp,
+				'isNoFurtherAction' => $case->state === AbuseReviewCaseState::HANDLED,
+			], JSON_THROW_ON_ERROR ),
 		] );
 
 		return Html::rawElement( 'span', [ 'class' => 'mw-wikimediaantiabuse-abuse-review-row__tags' ], $chips )
@@ -129,7 +132,7 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 	public function getQueryInfo(): array {
 		return $this->caseLookup->getCaseQueryInfo(
 			AbuseReviewAccountQueue::FLAGGED_ACCOUNTS,
-			AbuseReviewCaseState::OPEN,
+			$this->filters,
 			$this->viewableFlags,
 			$this->actorIds
 		);
