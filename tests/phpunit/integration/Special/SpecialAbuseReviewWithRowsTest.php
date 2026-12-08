@@ -823,7 +823,7 @@ class SpecialAbuseReviewWithRowsTest extends SpecialAbuseReviewTestBase {
 				'includeFalsePositiveRevisions' => true,
 				'includeHandledRevisions' => true,
 				'descendingOrder' => true,
-				'extraQueryParamsCallback' => static fn () => [ 'revision' => [ static::$taggedContentRevId ] ],
+				'extraQueryParamsCallback' => static fn () => [ 'revision' => [ (string)static::$taggedContentRevId ] ],
 				'authorityRights' => $allRights,
 				'expectedRevIdsCallback' => static fn () => [ static::$taggedContentRevId ],
 				'expectedFiltersAppliedCount' => 3,
@@ -832,7 +832,9 @@ class SpecialAbuseReviewWithRowsTest extends SpecialAbuseReviewTestBase {
 				'includeFalsePositiveRevisions' => true,
 				'includeHandledRevisions' => true,
 				'descendingOrder' => true,
-				'extraQueryParamsCallback' => static fn () => [ 'revision' => [ static::$deletedTaggedContentRevId ] ],
+				'extraQueryParamsCallback' => static fn () => [
+					'revision' => [ (string)static::$deletedTaggedContentRevId ],
+				],
 				'authorityRights' => $allRights,
 				'expectedRevIdsCallback' => static fn () => [ static::$deletedTaggedContentRevId ],
 				'expectedFiltersAppliedCount' => 3,
@@ -855,7 +857,7 @@ class SpecialAbuseReviewWithRowsTest extends SpecialAbuseReviewTestBase {
 				'includeHandledRevisions' => true,
 				'descendingOrder' => true,
 				'extraQueryParamsCallback' => static fn () => [
-					'revision' => [ 'invalid', static::$taggedContentRevId ],
+					'revision' => [ 'invalid', (string)static::$taggedContentRevId ],
 				],
 				'authorityRights' => $allRights,
 				'expectedRevIdsCallback' => static fn () => [ static::$taggedContentRevId ],
@@ -866,7 +868,7 @@ class SpecialAbuseReviewWithRowsTest extends SpecialAbuseReviewTestBase {
 				'includeHandledRevisions' => true,
 				'descendingOrder' => true,
 				'extraQueryParamsCallback' => static fn () => [
-					'revision' => [ static::$falsePositiveRevId, static::$taggedContentRevId ],
+					'revision' => [ (string)static::$falsePositiveRevId, (string)static::$taggedContentRevId ],
 				],
 				'authorityRights' => $allRights,
 				'expectedRevIdsCallback' => static fn () => [
@@ -880,7 +882,7 @@ class SpecialAbuseReviewWithRowsTest extends SpecialAbuseReviewTestBase {
 				'includeHandledRevisions' => true,
 				'descendingOrder' => true,
 				'extraQueryParamsCallback' => static fn () => [
-					'revision' => [ static::$taggedContentRevId ],
+					'revision' => [ (string)static::$taggedContentRevId ],
 					'referrer' => 'invalid',
 				],
 				'authorityRights' => $allRights,
@@ -1212,7 +1214,7 @@ class SpecialAbuseReviewWithRowsTest extends SpecialAbuseReviewTestBase {
 	public function testDoesNotShowEchoNotificationBannerWhenNoReferrer(): void {
 		$context = RequestContext::getMain();
 		$context->setRequest( new FauxRequest( [
-			'revision' => [ static::$taggedContentRevId ],
+			'revision' => [ (string)static::$taggedContentRevId ],
 		] ) );
 		$context->setUser( $this->getTestUser( [ 'suppress' ] )->getUser() );
 		$context->setLanguage( 'qqx' );
@@ -1239,7 +1241,7 @@ class SpecialAbuseReviewWithRowsTest extends SpecialAbuseReviewTestBase {
 		$context = RequestContext::getMain();
 		$context->setRequest( new FauxRequest( [
 			'referrer' => 'echo_notification',
-			'revision' => [ static::$taggedContentRevId ],
+			'revision' => [ (string)static::$taggedContentRevId ],
 		] ) );
 		$context->setUser( $this->getTestUser( [ 'abuse-review-test' ] )->getUser() );
 		$context->setLanguage( 'qqx' );
