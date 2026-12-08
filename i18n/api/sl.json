@@ -4,5 +4,9 @@
 			"Eleassar"
 		]
 	},
+	"wikimediaantiabuse-api-case-permission-denied": "Nimate dovoljenja za pregled označenih računov",
+	"wikimediaantiabuse-api-case-not-found": "Ta račun ni v čakalni vrsti označenih računov.",
+	"wikimediaantiabuse-api-case-changed": "Ta račun se je po naložitvi strani spremenil. Ponovno naložite stran, da si jo ogledate takšno, kot je zdaj.",
+	"wikimediaantiabuse-api-case-mark-description": "**OPOMBA: Ta API je interni in nestabilen, tega ne kličite iz API-ja, razen v kodi znotraj razširitve WikimediaAntiAbuse.**\n\nZabeleži oceno pregleda odprtega primera v čakalni vrsti označenih računov, s čimer primer odstrani iz čakalne vrste. Edina ocena je »brez nadaljnjega ukrepanja«. Pošljite »posodobljeni« čas primera, ki ga je stran prikazala. Če je primer že označil kateri koli pregledovalec, je zahtevek uspešen, »spremenjeno« je nastavljeno na false in obdrži prvega pregledovalca. V nasprotnem primeru zahtevek ne uspe, če se je primer spremenil, odkar ga je stran prikazala. Odgovor navede nov »posodobljeni« čas. Zahteva možnost ogleda primera v čakalni vrsti označenih računov.",
 	"apihelp-query+abusereview-paramvalue-queue-mw-private-vandalism": "Zavihek Vandalizem: urejanja, ki so verjetno vandalizem"
 }
