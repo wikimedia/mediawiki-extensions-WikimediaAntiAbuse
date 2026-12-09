@@ -114,6 +114,40 @@ class AbuseReviewCaseUserLookupTest extends MediaWikiIntegrationTestCase {
 		);
 	}
 
+	/** @dataProvider provideIsCaseShown */
+	public function testIsCaseShown( array $flagCounts, bool $isBlocked, bool $expectedIsShown ): void {
+		$account = $this->getMutableTestUser()->getUserIdentity();
+		if ( $isBlocked ) {
+			$this->getServiceContainer()->getDatabaseBlockStore()->insertBlockWithParams( [
+				'targetUser' => $account,
+				'by' => $this->getTestSysop()->getUser(),
+			] );
+		}
+		$case = $this->openCase( $account, $flagCounts );
+
+		$this->assertSame( $expectedIsShown, $this->caseUserLookup->isCaseShown( $case, $this->viewer ) );
+	}
+
+	public static function provideIsCaseShown(): array {
+		return [
+			'Enough visible flags' => [
+				'flagCounts' => [ ChangeTagsHandler::VANDALISM_TAG => 3 ],
+				'isBlocked' => false,
+				'expectedIsShown' => true,
+			],
+			'Too few visible flags' => [
+				'flagCounts' => [ ChangeTagsHandler::VANDALISM_TAG => 2, ChangeTagsHandler::PERSONAL_INFO_TAG => 1 ],
+				'isBlocked' => false,
+				'expectedIsShown' => false,
+			],
+			'Enough visible flags on a blocked account' => [
+				'flagCounts' => [ ChangeTagsHandler::VANDALISM_TAG => 3 ],
+				'isBlocked' => true,
+				'expectedIsShown' => false,
+			],
+		];
+	}
+
 	private function openCase( UserIdentity $account, array $flagCounts ): AbuseReviewCase {
 		$properties = [];
 		foreach ( $flagCounts as $flag => $count ) {

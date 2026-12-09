@@ -70,11 +70,12 @@ class AbuseReviewAccountCaseLookup {
 	}
 
 	/**
-	 * Returns the cases of the queue in the given state with enough flags of the given types, newest first.
+	 * Returns the cases of the queue in the given state, newest first. In the flagged edits queue,
+	 * returns only the cases with enough flags of the given types.
 	 *
 	 * @param AbuseReviewAccountQueue $queue
 	 * @param AbuseReviewCaseState $state
-	 * @param string[] $flags The flag tags to count
+	 * @param string[] $flags The flag tags to count. Not used for the other queues.
 	 * @param int $limit
 	 * @param AbuseReviewCaseOffset|null $offset
 	 * @return AbuseReviewCase[]
@@ -86,20 +87,26 @@ class AbuseReviewAccountCaseLookup {
 		int $limit,
 		?AbuseReviewCaseOffset $offset
 	): array {
-		if ( !$flags ) {
-			return [];
+		if ( $queue === AbuseReviewAccountQueue::FLAGGED_EDITS ) {
+			if ( !$flags ) {
+				return [];
+			}
+
+			return $this->fetchCases( $queue, $limit, state: $state, offset: $offset, flags: $flags );
 		}
 
-		return $this->fetchCases( $queue, $limit, state: $state, offset: $offset, flags: $flags );
+		return $this->fetchCases( $queue, $limit, state: $state, offset: $offset );
 	}
 
 	/**
-	 * Returns the IndexPager query info for the cases of the queue in the given state, with enough flags of the given
-	 * types, limited to the given actors, without the limit and offset.
+	 * Returns the IndexPager query info for the cases of the queue in the given state, limited to the given actors,
+	 * without the limit and offset. In the flagged edits queue, selects only the cases with enough
+	 * flags of the given types.
 	 *
 	 * @param AbuseReviewAccountQueue $queue
 	 * @param AbuseReviewCaseState $state
-	 * @param string[] $flags The flag tags to count; must not be empty
+	 * @param string[] $flags The flag tags to count. Must not be empty for the flagged edits queue.
+	 *   Not used for the other queues.
 	 * @param int[] $actorIds Only the cases of these actors; empty for the cases of every actor
 	 */
 	public function getCaseQueryInfo(
@@ -116,9 +123,11 @@ class AbuseReviewAccountCaseLookup {
 			'conds' => [
 				'arc_queue_id' => $queue->getId(),
 				'arc_state' => $state->value,
-				$this->newFlagThresholdCondition( $dbr, $flags ),
 			],
 		];
+		if ( $queue === AbuseReviewAccountQueue::FLAGGED_EDITS ) {
+			$queryInfo['conds'][] = $this->newFlagThresholdCondition( $dbr, $flags );
+		}
 		if ( $state === AbuseReviewCaseState::HANDLED ) {
 			// A case that a block or lock closed has no reviewer.
 			$queryInfo['conds'][] = $dbr->expr( 'arc_handled_by_actor', '!=', 0 );

@@ -6,7 +6,6 @@ namespace MediaWiki\Extension\WikimediaAntiAbuse\Rest\Handler;
 
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewAccountQueue;
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewCase;
-use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\FlaggedAccountCaseProperties;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountCaseLookup;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountCaseManager;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewCaseUserLookup;
@@ -104,15 +103,8 @@ abstract class CaseVerdictHandler extends SimpleHandler {
 	 */
 	private function getShownCase( int $caseId ): AbuseReviewCase {
 		$case = $this->caseLookup->getCaseByIdFromPrimary( $caseId, AbuseReviewAccountQueue::FLAGGED_EDITS );
-		if ( $case ) {
-			$shownCases = $this->caseUserLookup->getShownCases( [ $case ], $this->getAuthority() );
-			$flagCount = array_sum( $shownCases->flagCountsByCaseId[$case->id] ?? [] );
-			if (
-				$shownCases->cases &&
-				$flagCount >= FlaggedAccountCaseProperties::FLAGGED_EDIT_THRESHOLD
-			) {
-				return $case;
-			}
+		if ( $case && $this->caseUserLookup->isCaseShown( $case, $this->getAuthority() ) ) {
+			return $case;
 		}
 
 		throw new LocalizedHttpException(

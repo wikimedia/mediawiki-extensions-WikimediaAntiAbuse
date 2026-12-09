@@ -67,6 +67,25 @@ class AbuseReviewCaseUserLookup {
 	}
 
 	/**
+	 * Returns whether the viewer sees the case in the Flagged accounts tab: its account is not blocked, locked or
+	 * suppressed, and, in the flagged edits queue, it has enough flags that the viewer can see.
+	 */
+	public function isCaseShown( AbuseReviewCase $case, Authority $viewer ): bool {
+		$shownCases = $this->getShownCases( [ $case ], $viewer );
+		if ( !$shownCases->cases ) {
+			return false;
+		}
+
+		if ( $case->queue === AbuseReviewAccountQueue::FLAGGED_EDITS ) {
+			$flagCount = array_sum( $shownCases->flagCountsByCaseId[$case->id] );
+
+			return $flagCount >= FlaggedAccountCaseProperties::FLAGGED_EDIT_THRESHOLD;
+		}
+
+		return true;
+	}
+
+	/**
 	 * @param AbuseReviewCase[] $cases
 	 * @return array<int,array<string,int>>
 	 */
