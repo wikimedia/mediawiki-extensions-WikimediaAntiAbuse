@@ -34,6 +34,7 @@ class AbuseReviewAccountCaseLookup {
 		'arc_state',
 		'arc_updated_timestamp',
 		'arc_handled_by_actor',
+		'arc_queue_id',
 	];
 
 	public function __construct(
@@ -232,7 +233,8 @@ class AbuseReviewAccountCaseLookup {
 			(int)$row->arc_actor,
 			AbuseReviewCaseState::from( (int)$row->arc_state ),
 			ConvertibleTimestamp::convert( TimestampFormat::MW, $row->arc_updated_timestamp ),
-			(int)$row->arc_handled_by_actor
+			(int)$row->arc_handled_by_actor,
+			AbuseReviewAccountQueue::fromId( (int)$row->arc_queue_id )
 		);
 	}
 

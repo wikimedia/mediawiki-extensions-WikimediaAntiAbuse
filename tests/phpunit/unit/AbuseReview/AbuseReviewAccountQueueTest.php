@@ -6,6 +6,7 @@ namespace MediaWiki\Extension\WikimediaAntiAbuse\Tests\Unit\AbuseReview;
 
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewAccountQueue;
 use MediaWikiUnitTestCase;
+use ValueError;
 
 /**
  * @covers \MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewAccountQueue
@@ -34,5 +35,21 @@ class AbuseReviewAccountQueueTest extends MediaWikiUnitTestCase {
 		}
 
 		$this->assertSame( $ids, array_unique( $ids ), 'No two queues have the same ID' );
+	}
+
+	public function testFromIdReturnsTheQueueOfEachId(): void {
+		foreach ( AbuseReviewAccountQueue::cases() as $queue ) {
+			$this->assertSame(
+				$queue,
+				AbuseReviewAccountQueue::fromId( $queue->getId() ),
+				'Each queue ID gives back its queue'
+			);
+		}
+	}
+
+	public function testFromIdRejectsAnUnknownId(): void {
+		$this->expectException( ValueError::class );
+
+		AbuseReviewAccountQueue::fromId( 0 );
 	}
 }
