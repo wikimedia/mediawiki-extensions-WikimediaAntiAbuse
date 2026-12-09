@@ -363,7 +363,8 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 		$this->assertSame(
 			'(wikimediaantiabuse-special-abuse-review-flagged-accounts-empty-title)',
 			$this->assertSelectorMatchesOneElementInNode(
-				$this->renderPage( [], $this->mockRegisteredNullAuthority() ),
+				// A viewer without flags cannot see the flagged edits queue.
+				$this->renderPage( [], $this->mockRegisteredNullAuthority(), viewableQueues: [] ),
 				'.cdx-table__table__empty-state strong'
 			)->textContent
 		);
@@ -401,7 +402,8 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 	private function renderPage(
 		array $query,
 		Authority $viewer,
-		AbuseReviewAccountQueueFilters $filters = new AbuseReviewAccountQueueFilters()
+		AbuseReviewAccountQueueFilters $filters = new AbuseReviewAccountQueueFilters(),
+		array $viewableQueues = [ self::QUEUE ]
 	): Document {
 		$context = new RequestContext();
 		$context->setRequest( new FauxRequest( $query ) );
@@ -421,7 +423,8 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 			$services->get( 'WikimediaAntiAbuseAbuseReviewVerdictPerformerLookup' ),
 			$services->get( 'WikimediaAntiAbuseAbuseReviewVerdictAttributionFormatter' ),
 			new NullLogger(),
-			$filters
+			$filters,
+			$viewableQueues
 		);
 
 		return DOMUtils::parseHTML( $pager->getFullOutput()->getContentHolderText() );

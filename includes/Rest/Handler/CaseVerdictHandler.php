@@ -4,7 +4,6 @@ declare( strict_types=1 );
 
 namespace MediaWiki\Extension\WikimediaAntiAbuse\Rest\Handler;
 
-use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewAccountQueue;
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewCase;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountCaseLookup;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountCaseManager;
@@ -71,7 +70,7 @@ abstract class CaseVerdictHandler extends SimpleHandler {
 	}
 
 	/**
-	 * Throws unless the case tables are writable and the performer can review the flagged edits queue.
+	 * Throws unless the case tables are writable and the performer can review at least one account queue.
 	 */
 	private function assertCanReview(): void {
 		$readOnlyReason = $this->readOnlyMode->getReason( AbuseReviewAccountCaseLookup::VIRTUAL_DB_DOMAIN );
@@ -102,7 +101,10 @@ abstract class CaseVerdictHandler extends SimpleHandler {
 	 * Returns the case from the primary database if the performer can see it in the Flagged accounts list.
 	 */
 	private function getShownCase( int $caseId ): AbuseReviewCase {
-		$case = $this->caseLookup->getCaseByIdFromPrimary( $caseId, AbuseReviewAccountQueue::FLAGGED_EDITS );
+		$case = $this->caseLookup->getCaseByIdFromPrimary(
+			$caseId,
+			$this->caseUserLookup->getViewableQueues( $this->getAuthority() )
+		);
 		if ( $case && $this->caseUserLookup->isCaseShown( $case, $this->getAuthority() ) ) {
 			return $case;
 		}

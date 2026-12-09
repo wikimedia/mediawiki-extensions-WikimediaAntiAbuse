@@ -56,13 +56,24 @@ class AbuseReviewAccountCaseLookup {
 	}
 
 	/**
-	 * Returns the case with the ID in the queue from the primary database, or null if there is no such case.
+	 * Returns the case with the ID in one of the queues from the primary database, or null if there is no such case.
+	 *
+	 * @param int $caseId
+	 * @param AbuseReviewAccountQueue[] $queues
 	 */
-	public function getCaseByIdFromPrimary( int $caseId, AbuseReviewAccountQueue $queue ): ?AbuseReviewCase {
+	public function getCaseByIdFromPrimary( int $caseId, array $queues ): ?AbuseReviewCase {
+		if ( !$queues ) {
+			return null;
+		}
+
+		$queueIds = [];
+		foreach ( $queues as $queue ) {
+			$queueIds[] = $queue->getId();
+		}
 		$row = $this->dbProvider->getPrimaryDatabase( self::VIRTUAL_DB_DOMAIN )->newSelectQueryBuilder()
 			->select( self::CASE_FIELDS )
 			->from( 'abuse_review_case' )
-			->where( [ 'arc_id' => $caseId, 'arc_queue_id' => $queue->getId() ] )
+			->where( [ 'arc_id' => $caseId, 'arc_queue_id' => $queueIds ] )
 			->caller( __METHOD__ )
 			->fetchRow();
 

@@ -37,7 +37,10 @@ class FlaggedAccountsTabTest extends MediaWikiIntegrationTestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$this->overrideConfigValue( 'WikimediaAntiAbuseEnableVandalismTag', true );
+		$this->overrideConfigValues( [
+			'WikimediaAntiAbuseEnableVandalismTag' => true,
+			'WikimediaAntiAbuseEnableFlaggedAccountsQueue' => true,
+		] );
 		$services = $this->getServiceContainer();
 		$this->flaggedAccountsTab = $services->get( 'WikimediaAntiAbuseFlaggedAccountsTab' );
 		$this->caseManager = $services->get( 'WikimediaAntiAbuseAbuseReviewAccountCaseManager' );
@@ -46,7 +49,9 @@ class FlaggedAccountsTabTest extends MediaWikiIntegrationTestCase {
 			UserIdentityValue::newExternal( 'imported', 'Offset' ),
 			$this->getDb()
 		);
-		$this->viewer = $this->mockRegisteredAuthorityWithPermissions( [ 'abusereview-vandalism-alpha-tester' ] );
+		$this->viewer = $this->mockRegisteredAuthorityWithPermissions(
+			[ 'block', 'deletedhistory', 'abusereview-vandalism-alpha-tester' ]
+		);
 	}
 
 	/** @dataProvider provideCaseCounts */

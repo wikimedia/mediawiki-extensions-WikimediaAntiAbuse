@@ -52,11 +52,33 @@ class FlaggedAccountsTab {
 	}
 
 	/**
-	 * Returns the number of open cases the viewer sees, up to the cap plus one, and whether the read limit stopped it.
+	 * Returns the number of open cases the viewer sees in all the queues of the tab, up to the cap plus one, and
+	 * whether the read limit stopped it.
 	 *
 	 * @return array{int,bool}
 	 */
 	public function getCaseCount( Authority $viewer, int $countCap ): array {
+		$totalCount = 0;
+		$isReadLimitReached = false;
+		foreach ( $this->caseUserLookup->getViewableQueues( $viewer ) as $queue ) {
+			[ $queueCount, $isQueueReadLimitReached ] = $this->getQueueCaseCount( $queue, $viewer, $countCap );
+			$totalCount += $queueCount;
+			$isReadLimitReached = $isReadLimitReached || $isQueueReadLimitReached;
+			if ( $totalCount > $countCap ) {
+				break;
+			}
+		}
+
+		return [ min( $totalCount, $countCap + 1 ), $isReadLimitReached && $totalCount <= $countCap ];
+	}
+
+	/**
+	 * Returns the number of open cases the viewer sees in the queue, up to the cap plus one, and whether the read
+	 * limit stopped it.
+	 *
+	 * @return array{int,bool}
+	 */
+	private function getQueueCaseCount( AbuseReviewAccountQueue $queue, Authority $viewer, int $countCap ): array {
 		$pageSize = $countCap + 1;
 		$count = 0;
 		$reads = 0;
@@ -65,7 +87,7 @@ class FlaggedAccountsTab {
 		$flags = $this->enabledTagsProvider->getViewableReviewableTags( $viewer );
 		while ( $hasMoreCases && $count <= $countCap && $reads < AbuseReviewCaseUserLookup::MAX_CASE_READS ) {
 			$cases = $this->caseLookup->getCases(
-				AbuseReviewAccountQueue::FLAGGED_EDITS,
+				$queue,
 				AbuseReviewCaseState::OPEN,
 				$flags,
 				$pageSize,
@@ -102,7 +124,8 @@ class FlaggedAccountsTab {
 			$this->verdictPerformerLookup,
 			$this->verdictAttributionFormatter,
 			$this->logger,
-			$filters
+			$filters,
+			$this->caseUserLookup->getViewableQueues( $output->getAuthority() )
 		);
 		$output->addParserOutputContent(
 			$pager->getFullOutput(),

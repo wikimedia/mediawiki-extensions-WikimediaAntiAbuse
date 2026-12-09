@@ -496,7 +496,7 @@ class SpecialAbuseReview extends SpecialPage {
 		return (bool)$this->changeTagsStore->filterViewableTags(
 			$this->abuseReviewEnabledTagsProvider->getAllEnabledTags(),
 			$user
-		);
+		) || $this->flaggedAccountsTab->isVisible( $user );
 	}
 
 	/**

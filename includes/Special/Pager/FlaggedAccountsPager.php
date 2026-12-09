@@ -36,6 +36,9 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 	/** @var string[] */
 	private readonly array $viewableFlags;
 
+	/** @var AbuseReviewAccountQueue[] The queues whose cases the pager reads */
+	private readonly array $shownQueues;
+
 	/** @var int[] */
 	private readonly array $actorIds;
 
@@ -50,9 +53,26 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 
 	private bool $readLimitReached = false;
 
+	/** The queue of the cases that getQueryInfo() selects */
+	private AbuseReviewAccountQueue $queryQueue = AbuseReviewAccountQueue::FLAGGED_EDITS;
+
 	/** The state of the cases that getQueryInfo() selects */
 	private AbuseReviewCaseState $queryState = AbuseReviewCaseState::OPEN;
 
+	/**
+	 * @param IContextSource $context
+	 * @param LinkRenderer $linkRenderer
+	 * @param IConnectionProvider $dbProvider
+	 * @param LinkBatchFactory $linkBatchFactory
+	 * @param AbuseReviewAccountCaseLookup $caseLookup
+	 * @param AbuseReviewCaseUserLookup $caseUserLookup
+	 * @param AbuseReviewEnabledTagsProvider $enabledTagsProvider
+	 * @param AbuseReviewVerdictPerformerLookup $verdictPerformerLookup
+	 * @param AbuseReviewVerdictAttributionFormatter $verdictAttributionFormatter
+	 * @param LoggerInterface $logger
+	 * @param AbuseReviewAccountQueueFilters $filters
+	 * @param AbuseReviewAccountQueue[] $viewableQueues The account queues that the viewer can see
+	 */
 	public function __construct(
 		IContextSource $context,
 		LinkRenderer $linkRenderer,
@@ -65,6 +85,7 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 		private readonly AbuseReviewVerdictAttributionFormatter $verdictAttributionFormatter,
 		private readonly LoggerInterface $logger,
 		private readonly AbuseReviewAccountQueueFilters $filters,
+		array $viewableQueues,
 	) {
 		$this->mDb = $dbProvider->getReplicaDatabase( AbuseReviewAccountCaseLookup::VIRTUAL_DB_DOMAIN );
 		parent::__construct(
@@ -74,6 +95,7 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 			count( $filters->usernames ) + (int)$filters->includeReviewedCases
 		);
 		$this->viewableFlags = $enabledTagsProvider->getViewableReviewableTags( $context->getAuthority() );
+		$this->shownQueues = $viewableQueues;
 		$this->actorIds = $caseLookup->getActorIdsOfUsernames( $filters->usernames );
 	}
 
@@ -153,7 +175,7 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 	/** @inheritDoc */
 	public function getQueryInfo(): array {
 		return $this->caseLookup->getCaseQueryInfo(
-			AbuseReviewAccountQueue::FLAGGED_EDITS,
+			$this->queryQueue,
 			$this->queryState,
 			$this->viewableFlags,
 			$this->actorIds
@@ -162,12 +184,13 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 
 	/** @inheritDoc */
 	public function reallyDoQuery( $offset, $limit, $order ): IResultWrapper {
-		if ( !$this->viewableFlags || ( $this->filters->usernames && !$this->actorIds ) ) {
+		if ( !$this->shownQueues || ( $this->filters->usernames && !$this->actorIds ) ) {
 			return new FakeResultWrapper( [] );
 		}
 		if ( $this->filters->usernames ) {
 			// An account has at most one case in a queue, so one read gets all the cases of the names.
-			$readRows = $this->readRows( $offset, max( $limit, count( $this->actorIds ) ), $order );
+			$caseLimit = count( $this->actorIds ) * count( $this->shownQueues );
+			$readRows = $this->readRows( $offset, max( $limit, $caseLimit ), $order );
 			return new FakeResultWrapper( array_slice( $this->getShownRows( $readRows ), 0, $limit ) );
 		}
 
@@ -213,21 +236,35 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 	}
 
 	/**
-	 * Reads the open cases, and the reviewed ones if the filters ask for them. Each state has its own query, so
-	 * that both use the arc_queue_id_state_timestamp index for their order; one query for both sorts all their rows.
+	 * Reads the open cases of each shown queue, and the reviewed ones if the filters ask for them. Each queue and
+	 * state has its own query, so that each uses the arc_queue_id_state_timestamp index for its order; one query for
+	 * all of them sorts all their rows.
 	 */
 	private function readRows( string $offset, int $limit, bool $order ): IResultWrapper {
-		if ( !$this->filters->includeReviewedCases ) {
+		$states = [ AbuseReviewCaseState::OPEN ];
+		if ( $this->filters->includeReviewedCases ) {
+			$states[] = AbuseReviewCaseState::HANDLED;
+		}
+		if ( count( $this->shownQueues ) === 1 && count( $states ) === 1 ) {
+			$this->queryQueue = $this->shownQueues[0];
+
 			return parent::reallyDoQuery( $offset, $limit, $order );
 		}
 
 		$rows = [];
 		try {
-			foreach ( [ AbuseReviewCaseState::OPEN, AbuseReviewCaseState::HANDLED ] as $state ) {
-				$this->queryState = $state;
-				$rows = array_merge( $rows, iterator_to_array( parent::reallyDoQuery( $offset, $limit, $order ) ) );
+			foreach ( $this->shownQueues as $queue ) {
+				foreach ( $states as $state ) {
+					$this->queryQueue = $queue;
+					$this->queryState = $state;
+					$rows = array_merge(
+						$rows,
+						iterator_to_array( parent::reallyDoQuery( $offset, $limit, $order ) )
+					);
+				}
 			}
 		} finally {
+			$this->queryQueue = AbuseReviewAccountQueue::FLAGGED_EDITS;
 			$this->queryState = AbuseReviewCaseState::OPEN;
 		}
 		usort( $rows, static fn ( stdClass $a, stdClass $b ): int =>
@@ -237,7 +274,7 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 			$rows = array_reverse( $rows );
 		}
 
-		// Each query read up to $limit rows after the offset, so the first $limit rows of both are the next rows.
+		// Each query read up to $limit rows after the offset, so the first $limit rows of all are the next rows.
 		return new FakeResultWrapper( array_slice( $rows, 0, $limit ) );
 	}
 

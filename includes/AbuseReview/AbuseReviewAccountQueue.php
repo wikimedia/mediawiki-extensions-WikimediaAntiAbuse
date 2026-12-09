@@ -30,6 +30,13 @@ enum AbuseReviewAccountQueue: string {
 		};
 	}
 
+	/** Returns the name of the configuration variable that turns the queue on. */
+	public function getEnableConfigName(): string {
+		return match ( $this ) {
+			self::FLAGGED_EDITS => 'WikimediaAntiAbuseEnableFlaggedAccountsQueue',
+		};
+	}
+
 	/**
 	 * Returns the rights that a user needs to see the queue.
 	 *

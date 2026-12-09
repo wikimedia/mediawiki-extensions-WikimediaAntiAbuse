@@ -4,6 +4,7 @@ declare( strict_types=1 );
 
 namespace MediaWiki\Extension\WikimediaAntiAbuse\Tests\Unit\Services;
 
+use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewAccountQueue;
 use MediaWiki\Extension\WikimediaAntiAbuse\Hooks\Handlers\ChangeTagsHandler;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountBlockLookup;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountCaseLookup;
@@ -39,13 +40,13 @@ class AbuseReviewCaseUserLookupTest extends MediaWikiUnitTestCase {
 		bool $expectedCanView
 	): void {
 		$viewer = $this->mockRegisteredAuthorityWithPermissions( $viewerRights );
-		$this->enabledTagsProvider->expects( $this->exactly( $expectedFlagReads ) )
+		$this->enabledTagsProvider->expects( $this->exactly( 2 * $expectedFlagReads ) )
 			->method( 'getViewableReviewableTags' )
 			->with( $viewer )
 			->willReturn( $viewableFlags );
 
 		$caseUserLookup = new AbuseReviewCaseUserLookup(
-			$isQueueEnabled,
+			$isQueueEnabled ? [ AbuseReviewAccountQueue::FLAGGED_EDITS ] : [],
 			$this->createNoOpMock( UserIdentityLookup::class ),
 			$this->createNoOpMock( ActorNormalization::class ),
 			$this->createNoOpMock( AbuseReviewAccountBlockLookup::class ),
@@ -58,6 +59,11 @@ class AbuseReviewCaseUserLookupTest extends MediaWikiUnitTestCase {
 			$caseUserLookup->canViewQueue( $viewer ),
 			'The queue must be enabled, and the viewer needs the block and deletedhistory rights ' .
 				'and an enabled flag that the viewer can see'
+		);
+		$this->assertSame(
+			$expectedCanView ? [ AbuseReviewAccountQueue::FLAGGED_EDITS ] : [],
+			$caseUserLookup->getViewableQueues( $viewer ),
+			'The viewer can see the flagged edits queue only if the viewer can see the tab'
 		);
 	}
 

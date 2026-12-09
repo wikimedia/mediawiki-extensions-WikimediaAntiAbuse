@@ -3,6 +3,7 @@
 declare( strict_types=1 );
 
 use MediaWiki\Config\ServiceOptions;
+use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewAccountQueue;
 use MediaWiki\Extension\WikimediaAntiAbuse\Hooks\HookRunner;
 use MediaWiki\Extension\WikimediaAntiAbuse\Notifications\EchoPersonalInfoFlagNotificationDeleter;
 use MediaWiki\Extension\WikimediaAntiAbuse\Notifications\NullPersonalInfoFlagNotificationDeleter;
@@ -82,7 +83,11 @@ return [
 	'WikimediaAntiAbuseAbuseReviewCaseUserLookup' => static fn (
 		MediaWikiServices $services
 	) => new AbuseReviewCaseUserLookup(
-		(bool)$services->getMainConfig()->get( 'WikimediaAntiAbuseEnableFlaggedAccountsQueue' ),
+		array_values( array_filter(
+			AbuseReviewAccountQueue::cases(),
+			static fn ( AbuseReviewAccountQueue $queue ): bool =>
+				(bool)$services->getMainConfig()->get( $queue->getEnableConfigName() )
+		) ),
 		$services->getUserIdentityLookup(),
 		$services->getActorNormalization(),
 		$services->get( 'WikimediaAntiAbuseAbuseReviewAccountBlockLookup' ),

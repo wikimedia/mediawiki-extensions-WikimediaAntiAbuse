@@ -70,6 +70,30 @@ class AbuseReviewAccountCaseLookupTest extends MediaWikiIntegrationTestCase {
 		);
 	}
 
+	public function testGetCaseByIdFromPrimaryWithoutQueues(): void {
+		$this->caseManager->openCase( $this->getTestUser()->getUser(), self::QUEUE, [] );
+
+		$this->assertNull(
+			$this->caseLookup->getCaseByIdFromPrimary( $this->getCaseId(), [] ),
+			'No case is found when no queue is given'
+		);
+	}
+
+	public function testGetCaseByIdFromPrimaryInAnotherQueue(): void {
+		$this->caseManager->openCase( $this->getTestUser()->getUser(), self::QUEUE, [] );
+		$this->getDb()->newUpdateQueryBuilder()
+			->update( 'abuse_review_case' )
+			->set( [ 'arc_queue_id' => self::OTHER_QUEUE_ID ] )
+			->where( [ 'arc_id' => $this->getCaseId() ] )
+			->caller( __METHOD__ )
+			->execute();
+
+		$this->assertNull(
+			$this->caseLookup->getCaseByIdFromPrimary( $this->getCaseId(), [ self::QUEUE ] ),
+			'No case is found when the case is in another queue'
+		);
+	}
+
 	/** @dataProvider provideCaseStates */
 	public function testGetCase( AbuseReviewCaseState $state, int $handledByActorId ): void {
 		ConvertibleTimestamp::setFakeTime( self::NOW );

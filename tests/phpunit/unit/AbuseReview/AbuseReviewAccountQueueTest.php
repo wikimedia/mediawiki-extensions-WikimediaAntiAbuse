@@ -28,6 +28,13 @@ class AbuseReviewAccountQueueTest extends MediaWikiUnitTestCase {
 		);
 	}
 
+	public function testGetEnableConfigNameOfFlaggedEditsQueue(): void {
+		$this->assertSame(
+			'WikimediaAntiAbuseEnableFlaggedAccountsQueue',
+			AbuseReviewAccountQueue::FLAGGED_EDITS->getEnableConfigName()
+		);
+	}
+
 	public function testGetIdIsUniqueForEachQueue(): void {
 		$ids = [];
 		foreach ( AbuseReviewAccountQueue::cases() as $queue ) {

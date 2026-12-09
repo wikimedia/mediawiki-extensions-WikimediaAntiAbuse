@@ -49,6 +49,9 @@ class FlaggedAccountsTabTest extends MediaWikiUnitTestCase {
 			->with( $viewer )
 			->willReturn( $flags );
 		$caseUserLookup = $this->createMock( AbuseReviewCaseUserLookup::class );
+		$caseUserLookup->method( 'getViewableQueues' )
+			->with( $viewer )
+			->willReturn( [ self::QUEUE ] );
 		$caseUserLookup->expects( $this->once() )
 			->method( 'getShownCases' )
 			->with( $cases, $viewer )

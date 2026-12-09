@@ -14,14 +14,23 @@ use MediaWiki\User\UserIdentity;
 use MediaWiki\User\UserIdentityLookup;
 
 /**
- * Decides who can view the flagged edits queue, and which cases and flag counts each viewer sees.
+ * Decides who can view each account queue of the Flagged accounts tab, and which cases and flag counts each viewer
+ * sees.
  */
 class AbuseReviewCaseUserLookup {
 
 	public const int MAX_CASE_READS = 10;
 
+	/**
+	 * @param AbuseReviewAccountQueue[] $enabledQueues
+	 * @param UserIdentityLookup $userIdentityLookup
+	 * @param ActorNormalization $actorNormalization
+	 * @param AbuseReviewAccountBlockLookup $accountBlockLookup
+	 * @param AbuseReviewAccountCaseLookup $caseLookup
+	 * @param AbuseReviewEnabledTagsProvider $enabledTagsProvider
+	 */
 	public function __construct(
-		private readonly bool $isQueueEnabled,
+		private readonly array $enabledQueues,
 		private readonly UserIdentityLookup $userIdentityLookup,
 		private readonly ActorNormalization $actorNormalization,
 		private readonly AbuseReviewAccountBlockLookup $accountBlockLookup,
@@ -31,18 +40,38 @@ class AbuseReviewCaseUserLookup {
 	}
 
 	/**
-	 * Returns whether the queue is enabled, the viewer has its view rights and can see at least one enabled flag.
+	 * Returns whether the viewer can see at least one account queue, and so can see the Flagged accounts tab.
 	 */
 	public function canViewQueue( Authority $viewer ): bool {
-		if ( !$this->isQueueEnabled ) {
-			return false;
+		return $this->getViewableQueues( $viewer ) !== [];
+	}
+
+	/**
+	 * Returns the enabled account queues for which the viewer has the view rights. The flagged edits queue also needs
+	 * an enabled flag that the viewer can see. A viewer with a sitewide block cannot view any queues.
+	 *
+	 * @return AbuseReviewAccountQueue[]
+	 */
+	public function getViewableQueues( Authority $viewer ): array {
+		if ( $viewer->getBlock()?->isSitewide() ) {
+			return [];
 		}
 
-		if ( !$viewer->isAllowedAll( ...AbuseReviewAccountQueue::FLAGGED_EDITS->getViewRights() ) ) {
-			return false;
+		$viewableQueues = [];
+		foreach ( $this->enabledQueues as $queue ) {
+			if ( !$viewer->isAllowedAll( ...$queue->getViewRights() ) ) {
+				continue;
+			}
+			if (
+				$queue === AbuseReviewAccountQueue::FLAGGED_EDITS &&
+				$this->enabledTagsProvider->getViewableReviewableTags( $viewer ) === []
+			) {
+				continue;
+			}
+			$viewableQueues[] = $queue;
 		}
 
-		return $this->enabledTagsProvider->getViewableReviewableTags( $viewer ) !== [];
+		return $viewableQueues;
 	}
 
 	/**
