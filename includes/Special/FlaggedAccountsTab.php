@@ -25,6 +25,11 @@ use Wikimedia\Rdbms\IConnectionProvider;
  */
 class FlaggedAccountsTab {
 
+	/**
+	 * The name of the tab in the tab parameter of the page.
+	 */
+	public const string TAB_ID = 'mw-private-flagged-accounts';
+
 	public function __construct(
 		private readonly AbuseReviewAccountCaseLookup $caseLookup,
 		private readonly AbuseReviewCaseUserLookup $caseUserLookup,

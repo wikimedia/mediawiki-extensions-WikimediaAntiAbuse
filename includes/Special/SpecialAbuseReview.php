@@ -7,7 +7,6 @@ namespace MediaWiki\Extension\WikimediaAntiAbuse\Special;
 use MediaWiki\ChangeTags\ChangeTagsStore;
 use MediaWiki\CommentFormatter\RowCommentFormatter;
 use MediaWiki\Exception\ErrorPageError;
-use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewAccountQueue;
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewAccountQueueFilters;
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewQueueFilters;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewEnabledTagsProvider;
@@ -92,7 +91,7 @@ class SpecialAbuseReview extends SpecialPage {
 
 		$this->selectTab();
 		$appliedFilters = $this->parseFilters();
-		if ( $this->selectedTab === AbuseReviewAccountQueue::FLAGGED_ACCOUNTS->value ) {
+		if ( $this->selectedTab === FlaggedAccountsTab::TAB_ID ) {
 			$this->getOutput()->addHTML( '<div id="mw-wikimediaantiabuse-abuse-review-filter-app"></div>' );
 			$this->getOutput()->addHTML( $this->buildTabs() );
 			$pager = $this->flaggedAccountsTab->render(
@@ -140,7 +139,7 @@ class SpecialAbuseReview extends SpecialPage {
 	private function selectTab(): void {
 		$this->tabs = $this->abuseReviewEnabledTagsProvider->getViewableReviewableTags( $this->getAuthority() );
 		if ( $this->flaggedAccountsTab->isVisible( $this->getAuthority() ) ) {
-			$this->tabs[] = AbuseReviewAccountQueue::FLAGGED_ACCOUNTS->value;
+			$this->tabs[] = FlaggedAccountsTab::TAB_ID;
 		}
 
 		$selectedTab = $this->getRequest()->getVal( 'tab', '' );
@@ -455,7 +454,7 @@ class SpecialAbuseReview extends SpecialPage {
 		$counts = [];
 		$tabsWithReadLimitReached = [];
 		foreach ( $this->tabs as $tab ) {
-			if ( $tab !== AbuseReviewAccountQueue::FLAGGED_ACCOUNTS->value ) {
+			if ( $tab !== FlaggedAccountsTab::TAB_ID ) {
 				$counts[$tab] = $this->getRowCount( new AbuseReviewQueueFilters( $tab ), [] );
 				continue;
 			}

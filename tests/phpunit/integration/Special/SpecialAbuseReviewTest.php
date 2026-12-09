@@ -789,7 +789,7 @@ class SpecialAbuseReviewTest extends SpecialAbuseReviewTestBase {
 					'username' => [],
 					'revision' => [],
 					'page' => [],
-					'tab' => AbuseReviewAccountQueue::FLAGGED_ACCOUNTS->value,
+					'tab' => FlaggedAccountsTab::TAB_ID,
 				],
 				'referrer' => 'echo_notification',
 			] );
@@ -803,7 +803,7 @@ class SpecialAbuseReviewTest extends SpecialAbuseReviewTestBase {
 		[ $html ] = $this->executeSpecialPage(
 			'',
 			new FauxRequest( [
-				'tab' => AbuseReviewAccountQueue::FLAGGED_ACCOUNTS->value,
+				'tab' => FlaggedAccountsTab::TAB_ID,
 				'referrer' => 'echo_notification',
 			] ),
 			null,
@@ -852,7 +852,7 @@ class SpecialAbuseReviewTest extends SpecialAbuseReviewTestBase {
 
 		[ $html ] = $this->executeSpecialPage(
 			'',
-			new FauxRequest( [ 'tab' => $queue->value, 'username' => [ $account->getName() ] ] ),
+			new FauxRequest( [ 'tab' => FlaggedAccountsTab::TAB_ID, 'username' => [ $account->getName() ] ] ),
 			null,
 			$this->getTestUser( [ 'abuse-review-viewer' ] )->getUser()
 		);
@@ -882,7 +882,7 @@ class SpecialAbuseReviewTest extends SpecialAbuseReviewTestBase {
 
 		[ $html ] = $this->executeSpecialPage(
 			'',
-			new FauxRequest( [ 'tab' => $queue->value, 'wpShowHandledRevisions' => 1 ] ),
+			new FauxRequest( [ 'tab' => FlaggedAccountsTab::TAB_ID, 'wpShowHandledRevisions' => 1 ] ),
 			null,
 			$this->getTestUser( [ 'abuse-review-viewer' ] )->getUser()
 		);

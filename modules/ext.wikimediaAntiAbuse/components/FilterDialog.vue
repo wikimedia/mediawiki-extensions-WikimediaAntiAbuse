@@ -117,7 +117,7 @@ const { ref } = require( 'vue' ),
 	FilterDialogRevisionFilter = require( './FilterDialogRevisionFilter.vue' ),
 	utils = require( './../utils.js' );
 
-// This value must be the same as AbuseReviewAccountQueue::FLAGGED_ACCOUNTS.
+// This value must be the same as FlaggedAccountsTab::TAB_ID.
 const FLAGGED_ACCOUNTS_TAB = 'mw-private-flagged-accounts';
 
 // @vue/component
