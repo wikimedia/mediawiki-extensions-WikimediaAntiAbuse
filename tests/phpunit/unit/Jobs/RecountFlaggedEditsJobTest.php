@@ -94,7 +94,7 @@ class RecountFlaggedEditsJobTest extends MediaWikiUnitTestCase {
 	public function testRunReturnsEarlyWhenQueueDisabled(): void {
 		$job = $this->createJob( false );
 
-		$this->assertTrue( $job->run(), 'The job returns true early when the flagged accounts queue is disabled' );
+		$this->assertTrue( $job->run(), 'The job returns true early when the flagged edits queue is disabled' );
 	}
 
 	/** @dataProvider provideNonRegisteredAuthors */

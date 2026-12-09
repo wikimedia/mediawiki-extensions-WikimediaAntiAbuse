@@ -61,7 +61,7 @@ class FlaggedAccountsTab {
 		$flags = $this->enabledTagsProvider->getViewableReviewableTags( $viewer );
 		while ( $hasMoreCases && $count <= $countCap && $reads < AbuseReviewCaseUserLookup::MAX_CASE_READS ) {
 			$cases = $this->caseLookup->getCases(
-				AbuseReviewAccountQueue::FLAGGED_ACCOUNTS,
+				AbuseReviewAccountQueue::FLAGGED_EDITS,
 				AbuseReviewCaseState::OPEN,
 				$flags,
 				$pageSize,

@@ -21,7 +21,7 @@ class CloseBlockedAccountCaseJobTest extends MediaWikiIntegrationTestCase {
 
 	use AbuseReviewGlobalLockTestTrait;
 
-	private const AbuseReviewAccountQueue QUEUE = AbuseReviewAccountQueue::FLAGGED_ACCOUNTS;
+	private const AbuseReviewAccountQueue QUEUE = AbuseReviewAccountQueue::FLAGGED_EDITS;
 
 	private AbuseReviewAccountCaseManager $caseManager;
 	private User $user;

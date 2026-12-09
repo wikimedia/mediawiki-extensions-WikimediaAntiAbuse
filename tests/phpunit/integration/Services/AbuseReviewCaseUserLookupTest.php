@@ -119,8 +119,8 @@ class AbuseReviewCaseUserLookupTest extends MediaWikiIntegrationTestCase {
 		foreach ( $flagCounts as $flag => $count ) {
 			$properties[FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . $flag] = $count;
 		}
-		$this->caseManager->openCase( $account, AbuseReviewAccountQueue::FLAGGED_ACCOUNTS, $properties );
+		$this->caseManager->openCase( $account, AbuseReviewAccountQueue::FLAGGED_EDITS, $properties );
 
-		return $this->caseLookup->getCase( $account, AbuseReviewAccountQueue::FLAGGED_ACCOUNTS );
+		return $this->caseLookup->getCase( $account, AbuseReviewAccountQueue::FLAGGED_EDITS );
 	}
 }

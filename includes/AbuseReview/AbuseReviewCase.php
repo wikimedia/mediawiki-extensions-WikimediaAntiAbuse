@@ -23,7 +23,7 @@ readonly class AbuseReviewCase {
 		public AbuseReviewCaseState $state,
 		public string $updatedTimestamp,
 		public int $handledByActorId,
-		public AbuseReviewAccountQueue $queue = AbuseReviewAccountQueue::FLAGGED_ACCOUNTS,
+		public AbuseReviewAccountQueue $queue = AbuseReviewAccountQueue::FLAGGED_EDITS,
 	) {
 	}
 }

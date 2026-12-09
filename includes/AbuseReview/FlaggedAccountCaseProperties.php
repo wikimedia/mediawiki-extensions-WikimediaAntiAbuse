@@ -5,7 +5,7 @@ declare( strict_types=1 );
 namespace MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview;
 
 /**
- * Holds the names of the properties of the cases in the Flagged accounts queue, and the flag threshold.
+ * Holds the names of the properties of the cases in the flagged edits queue, and the flag threshold.
  */
 final class FlaggedAccountCaseProperties {
 

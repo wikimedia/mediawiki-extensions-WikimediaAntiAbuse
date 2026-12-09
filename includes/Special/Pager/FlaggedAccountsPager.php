@@ -134,7 +134,7 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 	/** @inheritDoc */
 	public function getQueryInfo(): array {
 		return $this->caseLookup->getCaseQueryInfo(
-			AbuseReviewAccountQueue::FLAGGED_ACCOUNTS,
+			AbuseReviewAccountQueue::FLAGGED_EDITS,
 			$this->queryState,
 			$this->viewableFlags,
 			$this->actorIds

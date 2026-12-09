@@ -710,7 +710,7 @@ class SpecialAbuseReviewTest extends SpecialAbuseReviewTestBase {
 		] ] );
 		$this->getServiceContainer()->get( 'WikimediaAntiAbuseAbuseReviewAccountCaseManager' )->openCase(
 			$this->getMutableTestUser()->getUserIdentity(),
-			AbuseReviewAccountQueue::FLAGGED_ACCOUNTS,
+			AbuseReviewAccountQueue::FLAGGED_EDITS,
 			[ FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . ChangeTagsHandler::LINK_SPAM_TAG => 3 ]
 		);
 
@@ -796,7 +796,7 @@ class SpecialAbuseReviewTest extends SpecialAbuseReviewTestBase {
 		$this->setService( 'WikimediaAntiAbuseAbuseReviewInstrumentationClient', $client );
 		$this->getServiceContainer()->get( 'WikimediaAntiAbuseAbuseReviewAccountCaseManager' )->openCase(
 			$this->getMutableTestUser()->getUserIdentity(),
-			AbuseReviewAccountQueue::FLAGGED_ACCOUNTS,
+			AbuseReviewAccountQueue::FLAGGED_EDITS,
 			[ FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . self::PERSONAL_INFO_TAG => 3 ]
 		);
 
@@ -844,7 +844,7 @@ class SpecialAbuseReviewTest extends SpecialAbuseReviewTestBase {
 			'deletedhistory' => true,
 		] ] );
 		$caseManager = $this->getServiceContainer()->get( 'WikimediaAntiAbuseAbuseReviewAccountCaseManager' );
-		$queue = AbuseReviewAccountQueue::FLAGGED_ACCOUNTS;
+		$queue = AbuseReviewAccountQueue::FLAGGED_EDITS;
 		$flags = [ FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . self::PERSONAL_INFO_TAG => 3 ];
 		$account = $this->getMutableTestUser()->getUserIdentity();
 		$caseManager->openCase( $account, $queue, $flags );
@@ -871,7 +871,7 @@ class SpecialAbuseReviewTest extends SpecialAbuseReviewTestBase {
 		] ] );
 		$services = $this->getServiceContainer();
 		$caseManager = $services->get( 'WikimediaAntiAbuseAbuseReviewAccountCaseManager' );
-		$queue = AbuseReviewAccountQueue::FLAGGED_ACCOUNTS;
+		$queue = AbuseReviewAccountQueue::FLAGGED_EDITS;
 		$flags = [ FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . self::PERSONAL_INFO_TAG => 3 ];
 		$account = $this->getMutableTestUser()->getUserIdentity();
 		$caseManager->openCase( $account, $queue, $flags );

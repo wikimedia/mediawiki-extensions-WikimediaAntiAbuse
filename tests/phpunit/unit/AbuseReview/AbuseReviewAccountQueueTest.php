@@ -13,18 +13,18 @@ use ValueError;
  */
 class AbuseReviewAccountQueueTest extends MediaWikiUnitTestCase {
 
-	public function testGetIdOfFlaggedAccountsQueue(): void {
+	public function testGetIdOfFlaggedEditsQueue(): void {
 		$this->assertSame(
 			1,
-			AbuseReviewAccountQueue::FLAGGED_ACCOUNTS->getId(),
-			'The Flagged accounts queue keeps the ID that its stored cases have'
+			AbuseReviewAccountQueue::FLAGGED_EDITS->getId(),
+			'The flagged edits queue keeps the ID that its stored cases have'
 		);
 	}
 
-	public function testGetViewRightsOfFlaggedAccountsQueue(): void {
+	public function testGetViewRightsOfFlaggedEditsQueue(): void {
 		$this->assertSame(
 			[ 'block', 'deletedhistory' ],
-			AbuseReviewAccountQueue::FLAGGED_ACCOUNTS->getViewRights()
+			AbuseReviewAccountQueue::FLAGGED_EDITS->getViewRights()
 		);
 	}
 

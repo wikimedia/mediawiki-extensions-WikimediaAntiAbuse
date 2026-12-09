@@ -108,7 +108,7 @@ class CloseBlockedAccountCaseJobTest extends MediaWikiUnitTestCase {
 		$caseLookup = $this->createMock( AbuseReviewAccountCaseLookup::class );
 		$caseLookup->expects( $this->exactly( $expectedCaseLookups ) )
 			->method( 'getCase' )
-			->with( $user, AbuseReviewAccountQueue::FLAGGED_ACCOUNTS )
+			->with( $user, AbuseReviewAccountQueue::FLAGGED_EDITS )
 			->willReturn( $case );
 		$caseManager = $this->createNoOpMock( AbuseReviewAccountCaseManager::class );
 		$blockLookup = $this->createNoOpMock( AbuseReviewAccountBlockLookup::class );

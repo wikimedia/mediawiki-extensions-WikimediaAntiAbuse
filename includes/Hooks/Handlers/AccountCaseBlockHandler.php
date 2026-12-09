@@ -11,7 +11,7 @@ use MediaWiki\Specials\Hook\BlockIpCompleteHook;
 use Psr\Log\LoggerInterface;
 
 /**
- * Queues closing an account's Flagged accounts case when the account gets an indefinite sitewide block.
+ * Queues closing an account's flagged edits case when the account gets an indefinite sitewide block.
  */
 class AccountCaseBlockHandler implements BlockIpCompleteHook {
 
@@ -37,7 +37,7 @@ class AccountCaseBlockHandler implements BlockIpCompleteHook {
 		$delayedJobsEnabled = $this->jobQueueGroup->get( CloseBlockedAccountCaseJob::TYPE )->delayedJobsEnabled();
 		if ( !$delayedJobsEnabled ) {
 			$this->logger->warning(
-				'Queueing the close of the Flagged accounts case of user {userId} without a delay: ' .
+				'Queueing the close of the flagged edits case of user {userId} without a delay: ' .
 				'the job queue does not support delayed jobs',
 				[ 'userId' => $userId ]
 			);

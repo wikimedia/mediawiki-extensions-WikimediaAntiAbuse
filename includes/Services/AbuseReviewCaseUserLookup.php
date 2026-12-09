@@ -14,7 +14,7 @@ use MediaWiki\User\UserIdentity;
 use MediaWiki\User\UserIdentityLookup;
 
 /**
- * Decides who can view the Flagged accounts queue, and which cases and flag counts each viewer sees.
+ * Decides who can view the flagged edits queue, and which cases and flag counts each viewer sees.
  */
 class AbuseReviewCaseUserLookup {
 
@@ -38,7 +38,7 @@ class AbuseReviewCaseUserLookup {
 			return false;
 		}
 
-		if ( !$viewer->isAllowedAll( ...AbuseReviewAccountQueue::FLAGGED_ACCOUNTS->getViewRights() ) ) {
+		if ( !$viewer->isAllowedAll( ...AbuseReviewAccountQueue::FLAGGED_EDITS->getViewRights() ) ) {
 			return false;
 		}
 

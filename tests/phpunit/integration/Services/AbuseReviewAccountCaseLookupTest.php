@@ -26,7 +26,7 @@ use Wikimedia\Timestamp\ConvertibleTimestamp;
  */
 class AbuseReviewAccountCaseLookupTest extends MediaWikiIntegrationTestCase {
 
-	private const AbuseReviewAccountQueue QUEUE = AbuseReviewAccountQueue::FLAGGED_ACCOUNTS;
+	private const AbuseReviewAccountQueue QUEUE = AbuseReviewAccountQueue::FLAGGED_EDITS;
 	private const int OTHER_QUEUE_ID = 2;
 	private const string NOW = '20261103120000';
 

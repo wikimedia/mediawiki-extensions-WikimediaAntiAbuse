@@ -122,7 +122,7 @@ class RecountFlaggedEditsJobTest extends MediaWikiIntegrationTestCase {
 		$user = $this->getTestUser()->getUser();
 		ConvertibleTimestamp::setFakeTime( self::BEFORE_DECISION_TIME );
 		$oldEdit = $this->makeEdit( $user, [] );
-		$this->caseManager->openCase( $user, AbuseReviewAccountQueue::FLAGGED_ACCOUNTS, [] );
+		$this->caseManager->openCase( $user, AbuseReviewAccountQueue::FLAGGED_EDITS, [] );
 		$this->getDb()->newUpdateQueryBuilder()
 			->update( 'abuse_review_case' )
 			->set( [
@@ -258,7 +258,7 @@ class RecountFlaggedEditsJobTest extends MediaWikiIntegrationTestCase {
 
 	public function testKeepsHandledCaseOfBlockedAccount(): void {
 		$user = $this->getTestUser()->getUser();
-		$this->caseManager->openCase( $user, AbuseReviewAccountQueue::FLAGGED_ACCOUNTS, [] );
+		$this->caseManager->openCase( $user, AbuseReviewAccountQueue::FLAGGED_EDITS, [] );
 		$this->getDb()->newUpdateQueryBuilder()
 			->update( 'abuse_review_case' )
 			->set( [ 'arc_state' => AbuseReviewCaseState::HANDLED->value ] )
@@ -284,7 +284,7 @@ class RecountFlaggedEditsJobTest extends MediaWikiIntegrationTestCase {
 
 	public function testFailsWhenTheCaseChangesAfterTheJobReadsIt(): void {
 		$user = $this->getTestUser()->getUser();
-		$this->caseManager->openCase( $user, AbuseReviewAccountQueue::FLAGGED_ACCOUNTS, [] );
+		$this->caseManager->openCase( $user, AbuseReviewAccountQueue::FLAGGED_EDITS, [] );
 		$revisionId = $this->makeEdit( $user, self::ALL_FLAGS )->getId();
 		$caseManager = $this->createMock( AbuseReviewAccountCaseManager::class );
 		$caseManager->method( 'reopenCase' )

@@ -11,7 +11,7 @@ use MediaWiki\Extension\WikimediaAntiAbuse\Services\CrossWikiJobPusher;
 use MediaWiki\JobQueue\JobQueueGroup;
 
 /**
- * Queues closing an account's Flagged accounts cases on its attached wikis when the global account is locked.
+ * Queues closing an account's flagged edits cases on its attached wikis when the global account is locked.
  */
 class AccountCaseGlobalLockHandler implements CentralAuthGlobalUserLockStatusChangedHook {
 

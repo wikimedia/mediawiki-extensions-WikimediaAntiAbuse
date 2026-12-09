@@ -40,7 +40,7 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 	use HtmlAssertionHelperTrait;
 	use MockAuthorityTrait;
 
-	private const AbuseReviewAccountQueue QUEUE = AbuseReviewAccountQueue::FLAGGED_ACCOUNTS;
+	private const AbuseReviewAccountQueue QUEUE = AbuseReviewAccountQueue::FLAGGED_EDITS;
 	private const array VANDALISM_FLAGS = [
 		FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . ChangeTagsHandler::VANDALISM_TAG => 3,
 	];

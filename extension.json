@@ -38,7 +38,7 @@
 		},
 		"WikimediaAntiAbuseEnableFlaggedAccountsQueue": {
 			"value": false,
-			"description": "Enables the Flagged accounts queue."
+			"description": "Enables the flagged edits queue."
 		},
 		"WikimediaAntiAbuseEnablePersonalInfoFlagNotifications": {
 			"value": false,

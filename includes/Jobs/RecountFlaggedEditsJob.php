@@ -31,7 +31,7 @@ use Wikimedia\Timestamp\TimestampFormat;
 
 /**
  * Counts the flags of the author of a flagged revision, and opens or updates the case of the author in the
- * Flagged accounts queue.
+ * flagged edits queue.
  */
 class RecountFlaggedEditsJob extends Job {
 
@@ -78,7 +78,7 @@ class RecountFlaggedEditsJob extends Job {
 			return true;
 		}
 
-		$case = $this->caseLookup->getCase( $user, AbuseReviewAccountQueue::FLAGGED_ACCOUNTS );
+		$case = $this->caseLookup->getCase( $user, AbuseReviewAccountQueue::FLAGGED_EDITS );
 
 		$storedProperties = [];
 		if ( $case?->state === AbuseReviewCaseState::OPEN ) {
@@ -99,7 +99,7 @@ class RecountFlaggedEditsJob extends Job {
 
 		if ( $this->blockLookup->isIndefinitelyBlocked( $user ) ) {
 			$this->logger->info(
-				'Not updating or creating the Flagged accounts case for user {userId}: ' .
+				'Not updating or creating the flagged edits case for user {userId}: ' .
 				'indefinitely blocked, locked or suppressed',
 				[ 'userId' => $user->getId() ]
 			);
@@ -200,7 +200,7 @@ class RecountFlaggedEditsJob extends Job {
 			return $this->caseManager->reopenCase( $case, $properties );
 		}
 
-		$this->caseManager->openCase( $user, AbuseReviewAccountQueue::FLAGGED_ACCOUNTS, $properties );
+		$this->caseManager->openCase( $user, AbuseReviewAccountQueue::FLAGGED_EDITS, $properties );
 
 		return true;
 	}

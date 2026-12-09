@@ -20,7 +20,7 @@ use Psr\Log\LoggerInterface;
 use Wikimedia\Timestamp\ConvertibleTimestamp;
 
 /**
- * Closes an account's open Flagged accounts case if it still has an indefinite sitewide block, a lock or a suppression.
+ * Closes an account's open flagged edits case if it still has an indefinite sitewide block, a lock or a suppression.
  */
 class CloseBlockedAccountCaseJob extends Job {
 
@@ -59,7 +59,7 @@ class CloseBlockedAccountCaseJob extends Job {
 	/** @inheritDoc */
 	public function run(): bool {
 		if ( !$this->config->get( 'WikimediaAntiAbuseEnableFlaggedAccountsQueue' ) ) {
-			$this->logger->debug( 'Not closing a Flagged accounts case: the queue is disabled', $this->params );
+			$this->logger->debug( 'Not closing a flagged edits case: the queue is disabled', $this->params );
 
 			return true;
 		}
@@ -76,7 +76,7 @@ class CloseBlockedAccountCaseJob extends Job {
 
 		if ( !$this->blockLookup->isIndefinitelyBlocked( $user ) ) {
 			$this->logger->info(
-				'Not closing the Flagged accounts case of user {userId}: no indefinite block, lock or suppression',
+				'Not closing the flagged edits case of user {userId}: no indefinite block, lock or suppression',
 				[ 'userId' => $user->getId(), 'caseId' => $case->id ]
 			);
 
@@ -93,7 +93,7 @@ class CloseBlockedAccountCaseJob extends Job {
 			$user = $this->userIdentityLookup->getUserIdentityByName( $this->params['userName'] );
 			if ( !$user ) {
 				$this->logger->warning(
-					'Not closing the Flagged accounts case of user {userName}: the user does not exist',
+					'Not closing the flagged edits case of user {userName}: the user does not exist',
 					[ 'userName' => $this->params['userName'] ]
 				);
 			}
@@ -105,7 +105,7 @@ class CloseBlockedAccountCaseJob extends Job {
 		$user = $this->userIdentityLookup->getUserIdentityByUserId( $userId );
 		if ( !$user ) {
 			$this->logger->warning(
-				'Not closing the Flagged accounts case of user {userId}: the user does not exist',
+				'Not closing the flagged edits case of user {userId}: the user does not exist',
 				[ 'userId' => $userId ]
 			);
 		}
@@ -114,10 +114,10 @@ class CloseBlockedAccountCaseJob extends Job {
 	}
 
 	private function getOpenCase( UserIdentity $user ): ?AbuseReviewCase {
-		$case = $this->caseLookup->getCase( $user, AbuseReviewAccountQueue::FLAGGED_ACCOUNTS );
+		$case = $this->caseLookup->getCase( $user, AbuseReviewAccountQueue::FLAGGED_EDITS );
 		if ( $case?->state !== AbuseReviewCaseState::OPEN ) {
 			$this->logger->debug(
-				'Not closing the Flagged accounts case of user {userId}: no open case',
+				'Not closing the flagged edits case of user {userId}: no open case',
 				[ 'userId' => $user->getId() ]
 			);
 

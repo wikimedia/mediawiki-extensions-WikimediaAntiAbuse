@@ -74,10 +74,10 @@ class MarkCaseVerdictHandlerTest extends MediaWikiIntegrationTestCase {
 		ConvertibleTimestamp::setFakeTime( self::OPENED );
 		$this->caseManager->openCase(
 			$this->account,
-			AbuseReviewAccountQueue::FLAGGED_ACCOUNTS,
+			AbuseReviewAccountQueue::FLAGGED_EDITS,
 			[ FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . ChangeTagsHandler::PERSONAL_INFO_TAG => 3 ]
 		);
-		$this->case = $this->caseLookup->getCase( $this->account, AbuseReviewAccountQueue::FLAGGED_ACCOUNTS );
+		$this->case = $this->caseLookup->getCase( $this->account, AbuseReviewAccountQueue::FLAGGED_EDITS );
 	}
 
 	public function testRunMarksCase(): void {

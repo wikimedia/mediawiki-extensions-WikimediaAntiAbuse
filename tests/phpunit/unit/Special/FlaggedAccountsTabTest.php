@@ -26,7 +26,7 @@ class FlaggedAccountsTabTest extends MediaWikiUnitTestCase {
 
 	use MockAuthorityTrait;
 
-	private const AbuseReviewAccountQueue QUEUE = AbuseReviewAccountQueue::FLAGGED_ACCOUNTS;
+	private const AbuseReviewAccountQueue QUEUE = AbuseReviewAccountQueue::FLAGGED_EDITS;
 
 	public function testGetCaseCountStopsAboveTheCap(): void {
 		$viewer = $this->mockRegisteredNullAuthority();

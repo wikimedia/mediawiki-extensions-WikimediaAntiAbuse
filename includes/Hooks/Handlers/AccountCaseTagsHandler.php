@@ -11,7 +11,7 @@ use MediaWiki\JobQueue\JobQueueGroup;
 use Wikimedia\Rdbms\IConnectionProvider;
 
 /**
- * Queues an update of the case of the author in the Flagged accounts queue when a revision gets a flag.
+ * Queues an update of the case of the author in the flagged edits queue when a revision gets a flag.
  */
 class AccountCaseTagsHandler implements ChangeTagsAfterUpdateTagsHook {
 

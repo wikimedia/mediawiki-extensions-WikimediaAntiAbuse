@@ -10,7 +10,7 @@ use ValueError;
  * Lists the AbuseReview queues of accounts. Each value is the name of the queue.
  */
 enum AbuseReviewAccountQueue: string {
-	case FLAGGED_ACCOUNTS = 'mw-private-flagged-accounts';
+	case FLAGGED_EDITS = 'mw-private-flagged-edits';
 
 	/** Returns the queue with the given arc_queue_id. */
 	public static function fromId( int $id ): self {
@@ -26,7 +26,7 @@ enum AbuseReviewAccountQueue: string {
 	/** Returns the arc_queue_id for this queue. */
 	public function getId(): int {
 		return match ( $this ) {
-			self::FLAGGED_ACCOUNTS => 1,
+			self::FLAGGED_EDITS => 1,
 		};
 	}
 
@@ -38,7 +38,7 @@ enum AbuseReviewAccountQueue: string {
 	public function getViewRights(): array {
 		return match ( $this ) {
 			// The flag counts include edits on deleted pages.
-			self::FLAGGED_ACCOUNTS => [ 'block', 'deletedhistory' ],
+			self::FLAGGED_EDITS => [ 'block', 'deletedhistory' ],
 		};
 	}
 }

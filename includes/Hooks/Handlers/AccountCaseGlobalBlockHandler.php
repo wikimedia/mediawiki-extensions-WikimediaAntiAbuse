@@ -13,7 +13,7 @@ use MediaWiki\JobQueue\JobQueueGroup;
 use Psr\Log\LoggerInterface;
 
 /**
- * Queues closing an account's Flagged accounts cases on its wikis when it gets an indefinite global block.
+ * Queues closing an account's flagged edits cases on its wikis when it gets an indefinite global block.
  */
 class AccountCaseGlobalBlockHandler implements GlobalBlockingGlobalBlockAuditHook {
 
@@ -46,7 +46,7 @@ class AccountCaseGlobalBlockHandler implements GlobalBlockingGlobalBlockAuditHoo
 		$delayedJobsEnabled = $this->jobQueueGroup->get( CloseBlockedAccountCaseJob::TYPE )->delayedJobsEnabled();
 		if ( !$delayedJobsEnabled ) {
 			$this->logger->warning(
-				'Queueing the close of the Flagged accounts case of user {userId} without a delay: ' .
+				'Queueing the close of the flagged edits case of user {userId} without a delay: ' .
 				'the job queue does not support delayed jobs',
 				[ 'userId' => $userId ]
 			);

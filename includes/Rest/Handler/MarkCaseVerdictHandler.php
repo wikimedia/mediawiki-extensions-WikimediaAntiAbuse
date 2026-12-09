@@ -58,7 +58,7 @@ class MarkCaseVerdictHandler extends SimpleHandler {
 	}
 
 	/**
-	 * Throws unless the case tables are writable and the performer can review the Flagged accounts queue.
+	 * Throws unless the case tables are writable and the performer can review the flagged edits queue.
 	 */
 	private function assertCanReview(): void {
 		$readOnlyReason = $this->readOnlyMode->getReason( AbuseReviewAccountCaseLookup::VIRTUAL_DB_DOMAIN );
@@ -89,7 +89,7 @@ class MarkCaseVerdictHandler extends SimpleHandler {
 	 * Returns the case from the primary database if the performer can see it in the Flagged accounts list.
 	 */
 	private function getShownCase( int $caseId ): AbuseReviewCase {
-		$case = $this->caseLookup->getCaseByIdFromPrimary( $caseId, AbuseReviewAccountQueue::FLAGGED_ACCOUNTS );
+		$case = $this->caseLookup->getCaseByIdFromPrimary( $caseId, AbuseReviewAccountQueue::FLAGGED_EDITS );
 		if ( $case ) {
 			$shownCases = $this->caseUserLookup->getShownCases( [ $case ], $this->getAuthority() );
 			if (
