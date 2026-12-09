@@ -1,0 +1,16 @@
+{
+	"@metadata": {
+		"authors": [
+			"Vajotwo"
+		]
+	},
+	"wikimediaantiabuse-api-review-permission-denied": "No te ga el permiso par canbiar el stato de revixion de sta revixion.",
+	"wikimediaantiabuse-api-review-not-flagged": "Sta revixion no ła xe segnà co un tag de revixion dei abuxi.",
+	"wikimediaantiabuse-api-review-conflicting-verdict": "Sta revixion ła ga za un esito de revixion diverso. Cava chel esito prima de rejistrar sto cua.",
+	"wikimediaantiabuse-api-falsepositive-not-marked": "Sta revixion no ła xe segnà cofà fałso positivo.",
+	"wikimediaantiabuse-api-review-disabled": "Sta API REST no ła xe ativà in sta wiki.",
+	"wikimediaantiabuse-api-review-unknown-tag": "El tag «$1» no’l xe un tag da revixionar.",
+	"wikimediaantiabuse-api-review-blocked": "No te połi doparar sta API fin che te si blocà da’l contribuir.",
+	"wikimediaantiabuse-api-review-mark-description": "**NOTA: sta API ła xe interna e instàbiłe. No sta ciamarla via API, se no da’l còdaxe de l’estension WikimediaAntiAbuse.**\n\nRejistra l’esito de na revixion. L’esito `false-positive` el cava el tag da revixionar e el ghe xonta ła version de fałso positivo: cussì el tag `mw-private-personal-info` el diventa `mw-private-personal-info-false-positive`. L’esito `no-further-action` el xonta ła version che indica che no serve altre asion e el mantien el tag che gaveva segnà ła revixion. Serve el permiso de vardar el tag che te canbi.",
+	"wikimediaantiabuse-api-review-unmark-description": "**NOTA: sta API ła xe interna e instàbiłe. No sta ciamarla via API, se no da’l còdaxe de l’estension WikimediaAntiAbuse.**\n\nCava l’esito de ła revixion. Cavando l’esito `false-positive` se riprìstina el tag da revixionar al posto de ła version de fałso positivo. Cavando l’esito `no-further-action` se cava ła version che indica che no serve altre asion e se rimete ła revixion in coa. Serve el permiso de vardar el tag che te canbi."
+}

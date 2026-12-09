@@ -8,7 +8,7 @@
 	"wikimediaantiabuse-api-falsepositive-not-marked": "Error message shown over the REST API when trying to unmark a revision that is not currently marked as a false positive.",
 	"wikimediaantiabuse-api-review-disabled": "Error message shown over the REST API when abuse review is disabled by configuration on this wiki.",
 	"wikimediaantiabuse-api-review-unknown-tag": "Error message shown over the REST API when the requested tag is not a reviewable tag.\n\nParameters:\n* $1 - the requested tag name.",
-	"wikimediaantiabuse-api-review-blocked": "Error message shown over the REST API when a blocked user tries to change the review status of a revision.",
+	"wikimediaantiabuse-api-review-blocked": "Error message shown over the REST API when a blocked user tries to change the review status of a revision or a flagged account.",
 	"wikimediaantiabuse-api-review-mark-description": "Description of what the endpoint that records a review verdict does, shown to API consumers in the generated API documentation.",
 	"wikimediaantiabuse-api-review-unmark-description": "Description of what the endpoint that removes a review verdict does, shown to API consumers in the generated API documentation."
 }

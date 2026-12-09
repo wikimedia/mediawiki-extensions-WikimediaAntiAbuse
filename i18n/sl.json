@@ -1,0 +1,39 @@
+{
+	"@metadata": {
+		"authors": [
+			"Eleassar"
+		]
+	},
+	"wikimediaantiabuse-desc": "Možnosti proti zlorabi za vikije Wikimedie",
+	"wikimediaantiabuse-special-abuse-review": "Pregled zlorab",
+	"wikimediaantiabuse-special-abuse-review-caption": "Redakcije, označene za pregled",
+	"wikimediaantiabuse-special-abuse-review-tabs-label": "Oznake",
+	"wikimediaantiabuse-special-abuse-review-tab-mw-private-personal-info": "Osebni podatki $1",
+	"wikimediaantiabuse-special-abuse-review-tab-mw-private-vandalism": "Vandalizem $1",
+	"wikimediaantiabuse-special-abuse-review-tab-count-capped": "$1+",
+	"wikimediaantiabuse-special-abuse-review-summary": "Ta stran vsebuje urejanja, ki so bila samodejno označena za pregled. Oznake pojasnjujejo, zakaj je bilo urejanje dodano v predal.",
+	"wikimediaantiabuse-special-abuse-review-tab-summary-mw-private-personal-info": "Urejanja v tem predalu verjetno vsebujejo osebne podatke in jih je treba pregledati.\n\nUporabniki s pravico ogleda ukinjene vsebine si lahko ogledajo oznake osebnih podatkov.",
+	"wikimediaantiabuse-special-abuse-review-tab-summary-mw-private-vandalism": "Urejanja v tem predalu verjetno vsebujejo vandalizem in jih je treba pregledati.\n\nUporabniki, vključeni v alfa test tega predala, si lahko ogledajo oznake vandalizma.",
+	"wikimediaantiabuse-special-abuse-review-tab-summary-alpha-test-warning-mw-private-vandalism": "Ta možnost za odkrivanje vandalizma je trenutno del testa alfa in je še vedno v aktivnem razvoju. Na voljo je omejenemu številu uporabnikov, da ocenijo njeno delovanje in podajo povratne informacije uporabnikov pred morebitno širšo izdajo.",
+	"wikimediaantiabuse-special-abuse-review-echo-notification-banner": "Prikazujem $1 {{PLURAL:$1|označeno redakcijo|označeni redakciji|označene redakcije|označenih redakcij}} obvestila. Na pregled {{PLURAL:$2|čaka|čakata|čakajo|čaka}} še $2 {{PLURAL:$2|drugo|drugi|druga|drugih}} urejanj z verjetnimi osebnimi podatki. $3",
+	"wikimediaantiabuse-special-abuse-review-echo-notification-banner-link": "Prikaži vsa verjetna urejanja z osebnimi podatki",
+	"wikimediaantiabuse-special-abuse-review-show-false-positives": "Vključi lažno pozitivne",
+	"wikimediaantiabuse-special-abuse-review-show-handled-revisions": "Vključi obravnavane redakcije",
+	"wikimediaantiabuse-special-abuse-review-filter-recent-edits-header": "Nedavna urejanja",
+	"wikimediaantiabuse-special-abuse-review-recent-edits-hidden": "Urejanja v {{PLURAL:$1|zadnji minuti|zadnjih $1 minutah}} so privzeto skrita. Za vključitev najnovejših urejanj uporabite filter.",
+	"wikimediaantiabuse-special-abuse-review-heading-timestamp": "Časovni žig",
+	"wikimediaantiabuse-special-abuse-review-show-details": "Pokaži podrobnosti",
+	"wikimediaantiabuse-special-abuse-review-hide-details": "Skrij podrobnosti",
+	"wikimediaantiabuse-special-abuse-review-edit-summary": "Povzetek urejanja",
+	"wikimediaantiabuse-special-abuse-review-changes-made": "Opravljene spremembe:",
+	"wikimediaantiabuse-special-abuse-review-handled-outside-abuse-review-mw-private-personal-info": "Ta redakcija je že ukinjena.",
+	"wikimediaantiabuse-special-abuse-review-handled-revision-deleted": "Ta redakcija je že izbrisana",
+	"wikimediaantiabuse-special-abuse-review-handled-page-deleted": "Ta redakcija je že izbrisana skupaj s stranjo.",
+	"wikimediaantiabuse-special-abuse-review-flag-chip-mw-private-vandalism": "Verjetno vandalizem",
+	"tag-mw-private-vandalism": "Verjetno vandalizem",
+	"tag-mw-private-vandalism-description": "Urejanja, ki so bila samodejno označena kot verjeten vandalizem",
+	"tag-mw-private-vandalism-false-positive": "Lažno pozitivno (vandalizem)",
+	"tag-mw-private-vandalism-false-positive-description": "Urejanja, ki so bila samodejno zaznana kot vandalizem, vendar označena kot lažno pozitivna",
+	"tag-mw-private-vandalism-no-further-action": "Nadaljnje ukrepanje ni potrebno (vandalizem)",
+	"tag-mw-private-vandalism-no-further-action-description": "Urejanja, ki so bila samodejno zaznana kot vandalizem in označena, da nadaljnje ukrepanje ni potrebno"
+}
