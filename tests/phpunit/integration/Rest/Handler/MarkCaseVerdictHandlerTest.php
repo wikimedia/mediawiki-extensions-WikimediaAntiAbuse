@@ -27,6 +27,7 @@ use Wikimedia\Timestamp\ConvertibleTimestamp;
 
 /**
  * @covers \MediaWiki\Extension\WikimediaAntiAbuse\Rest\Handler\MarkCaseVerdictHandler
+ * @covers \MediaWiki\Extension\WikimediaAntiAbuse\Rest\Handler\CaseVerdictHandler
  * @covers \MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountCaseLookup
  * @covers \MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountCaseManager
  * @group Database
