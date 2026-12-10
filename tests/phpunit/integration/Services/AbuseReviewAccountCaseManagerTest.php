@@ -339,6 +339,79 @@ class AbuseReviewAccountCaseManagerTest extends MediaWikiIntegrationTestCase {
 			);
 	}
 
+	public function testUnmarkCaseNoFurtherActionOpensMarkedCase(): void {
+		$this->caseManager->openCase( $this->user, self::QUEUE, [] );
+		$this->caseManager->markCaseNoFurtherAction( $this->getCase(), $this->getTestSysop()->getUser() );
+		$sender = $this->getTestUser( [ 'sysop' ] )->getUser();
+
+		ConvertibleTimestamp::setFakeTime( self::LATER );
+		$this->assertSame(
+			self::LATER,
+			$this->caseManager->unmarkCaseNoFurtherAction( $this->getCase(), $sender ),
+			'Sending back a marked case returns the new update time'
+		);
+
+		$this->newSelectQueryBuilder()
+			->select( [ 'arc_state', 'arc_updated_timestamp', 'arc_handled_by_actor' ] )
+			->from( 'abuse_review_case' )
+			->caller( __METHOD__ )
+			->assertRowValue(
+				[ AbuseReviewCaseState::OPEN->value, $this->getDb()->timestamp( self::LATER ), $sender->getActorId() ],
+				'The case is open again, with the sender as its reviewer, and was updated now'
+			);
+	}
+
+	/** @dataProvider provideCasesNotSentBack */
+	public function testUnmarkDoesNotChangeCase( callable $arrange ): void {
+		$this->caseManager->openCase( $this->user, self::QUEUE, [] );
+		ConvertibleTimestamp::setFakeTime( self::LATER );
+		$case = $arrange( $this, $this->getCase() );
+
+		$this->assertNull(
+			$this->caseManager->unmarkCaseNoFurtherAction( $case, $this->getTestSysop()->getUser() ),
+			'Sending back returns null and changes nothing'
+		);
+
+		$this->newSelectQueryBuilder()
+			->select( 'arc_state' )
+			->from( 'abuse_review_case' )
+			->caller( __METHOD__ )
+			->assertFieldValue( AbuseReviewCaseState::HANDLED->value, 'The case stays handled' );
+	}
+
+	public static function provideCasesNotSentBack(): array {
+		return [
+			'Case closed by a block or a lock' => [
+				'arrange' => static function ( self $test, AbuseReviewCase $case ): AbuseReviewCase {
+					$test->caseManager->closeCase( $case );
+
+					return $test->getCase();
+				},
+			],
+			'Case marked after it was read' => [
+				'arrange' => static function ( self $test, AbuseReviewCase $case ): AbuseReviewCase {
+					$test->caseManager->markCaseNoFurtherAction( $case, $test->getTestSysop()->getUser() );
+
+					return $case;
+				},
+			],
+			'Another case with the same state and time' => [
+				'arrange' => static function ( self $test, AbuseReviewCase $case ): AbuseReviewCase {
+					$test->caseManager->markCaseNoFurtherAction( $case, $test->getTestSysop()->getUser() );
+					$markedCase = $test->getCase();
+
+					return new AbuseReviewCase(
+						$markedCase->id + 1,
+						$markedCase->actorId,
+						$markedCase->state,
+						$markedCase->updatedTimestamp,
+						$markedCase->handledByActorId
+					);
+				},
+			],
+		];
+	}
+
 	private function getCase(): AbuseReviewCase {
 		return $this->getServiceContainer()
 			->get( 'WikimediaAntiAbuseAbuseReviewAccountCaseLookup' )

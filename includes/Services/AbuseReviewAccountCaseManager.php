@@ -141,6 +141,35 @@ class AbuseReviewAccountCaseManager {
 	}
 
 	/**
+	 * Opens a case that a reviewer marked with no further action needed, and records the sender as the case's reviewer.
+	 *
+	 * @return string|null The new TS_MW update time of the case, or null if a block or a lock closed the case,
+	 *  or the case changed since it was read
+	 */
+	public function unmarkCaseNoFurtherAction( AbuseReviewCase $case, UserIdentity $performer ): ?string {
+		$now = ConvertibleTimestamp::now();
+		$actorId = $this->actorNormalization->acquireActorId( $performer, $this->dbProvider->getPrimaryDatabase() );
+		$dbw = $this->dbProvider->getPrimaryDatabase( AbuseReviewAccountCaseLookup::VIRTUAL_DB_DOMAIN );
+		$dbw->newUpdateQueryBuilder()
+			->update( 'abuse_review_case' )
+			->set( [
+				'arc_state' => AbuseReviewCaseState::OPEN->value,
+				'arc_handled_by_actor' => $actorId,
+				'arc_updated_timestamp' => $dbw->timestamp( $now ),
+			] )
+			->where( [
+				'arc_id' => $case->id,
+				'arc_state' => AbuseReviewCaseState::HANDLED->value,
+				$dbw->expr( 'arc_handled_by_actor', '!=', 0 ),
+				'arc_updated_timestamp' => $dbw->timestamp( $case->updatedTimestamp ),
+			] )
+			->caller( __METHOD__ )
+			->execute();
+
+		return $dbw->affectedRows() > 0 ? $now : null;
+	}
+
+	/**
 	 * Inserts each property of the case, or replaces its value if the property exists.
 	 */
 	private function upsertProperties( IDatabase $dbw, int $caseId, array $properties ): void {

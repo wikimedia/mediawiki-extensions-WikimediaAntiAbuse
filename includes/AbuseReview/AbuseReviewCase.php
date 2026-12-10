@@ -14,7 +14,7 @@ readonly class AbuseReviewCase {
 	 * @param int $actorId
 	 * @param AbuseReviewCaseState $state
 	 * @param string $updatedTimestamp In the TS_MW format
-	 * @param int $handledByActorId 0 unless a reviewer handled the case
+	 * @param int $handledByActorId The reviewer who marked the case as handled or sent it back for review, or 0
 	 * @param AbuseReviewAccountQueue $queue The queue that contains the case
 	 */
 	public function __construct(

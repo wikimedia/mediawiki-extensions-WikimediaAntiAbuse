@@ -160,7 +160,7 @@ class RecountFlaggedEditsJob extends Job {
 	}
 
 	/**
-	 * Returns the TS_MW time from which the flags count: the age limit, or the last decision on the case if later.
+	 * Returns the TS_MW time from which the flags count.
 	 */
 	private function getCountStart( ?AbuseReviewCase $case, array $storedProperties ): string {
 		$ageLimit = ConvertibleTimestamp::convert(
@@ -172,7 +172,6 @@ class RecountFlaggedEditsJob extends Job {
 			return max( $ageLimit, $case->updatedTimestamp );
 		}
 
-		// An open case stores the start of its last count, which is at or after its last decision.
 		$lastCountStart = (string)( $storedProperties[FlaggedAccountCaseProperties::COUNT_START_TIMESTAMP] ?? '' );
 
 		return max( $ageLimit, $lastCountStart );
