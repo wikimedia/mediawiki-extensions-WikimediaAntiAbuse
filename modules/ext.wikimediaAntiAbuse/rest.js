@@ -79,6 +79,20 @@ function markCaseNoFurtherAction( caseId, updated ) {
 }
 
 /**
+ * Sends a flagged account case that needs no further action back for review.
+ *
+ * @param {number|string} caseId The account case being changed
+ * @param {string} updated The TS_MW time the case was last updated, as the page knows it
+ * @return {Promise<Object>} Resolves with the REST response body
+ */
+function unmarkCaseNoFurtherAction( caseId, updated ) {
+	return postWithToken(
+		'/wikimediaantiabuse/v0/unmark/case/' + caseId + '/no-further-action',
+		{ updated: updated }
+	);
+}
+
+/**
  * POST to a REST path with a CSRF token, refreshing the token and retrying once
  * if the first attempt fails because the token was stale.
  *
@@ -139,5 +153,6 @@ module.exports = {
 	unmarkAsFalsePositive,
 	markNoFurtherAction,
 	unmarkNoFurtherAction,
-	markCaseNoFurtherAction
+	markCaseNoFurtherAction,
+	unmarkCaseNoFurtherAction
 };
