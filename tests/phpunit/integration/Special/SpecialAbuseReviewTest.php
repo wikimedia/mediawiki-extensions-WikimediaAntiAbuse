@@ -800,16 +800,20 @@ class SpecialAbuseReviewTest extends SpecialAbuseReviewTestBase {
 			[ FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . self::PERSONAL_INFO_TAG => 3 ]
 		);
 
-		[ $html ] = $this->executeSpecialPage(
-			'',
-			new FauxRequest( [
-				'tab' => FlaggedAccountsTab::TAB_ID,
-				'referrer' => 'echo_notification',
-			] ),
-			null,
-			$this->getTestUser( [ 'abuse-review-viewer' ] )->getUser()
-		);
+		$context = RequestContext::getMain();
+		$context->setRequest( new FauxRequest( [
+			'tab' => FlaggedAccountsTab::TAB_ID,
+			'referrer' => 'echo_notification',
+		] ) );
+		$context->setUser( $this->getTestUser( [ 'abuse-review-viewer' ] )->getUser() );
+		$context->setLanguage( 'qqx' );
+		[ $html ] = $this->executeSpecialPage( context: $context );
 
+		$this->assertArrayHasKey(
+			'wgWikimediaAntiAbuseViewerBylines',
+			$context->getOutput()->getJsConfigVars(),
+			'The Flagged accounts tab gives the client the bylines of the viewer'
+		);
 		$document = DOMUtils::parseHTML( $html );
 		$this->assertStringContainsString(
 			'(wikimediaantiabuse-special-abuse-review-summary-with-accounts)',

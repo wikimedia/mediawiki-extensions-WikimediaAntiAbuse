@@ -88,7 +88,7 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 		);
 		$this->assertNull( DOMCompat::querySelector( $page, 'details' ), 'The rows do not expand' );
 		$this->assertSame(
-			'{"updated":"20261103000000","isNoFurtherAction":false}',
+			'{"updated":"20261103000000","isNoFurtherAction":false,"attributionHtml":null}',
 			DOMCompat::getAttribute(
 				$this->assertSelectorMatchesOneElementInNode(
 					$page,
@@ -260,10 +260,11 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 	public function testListsReviewedCasesWhenAsked(): void {
 		$open = $this->openCase( '20261101000000' );
 		$reviewed = $this->openCase( '20261102000000' );
+		$reviewer = $this->getTestUser()->getUserIdentity();
 		ConvertibleTimestamp::setFakeTime( '20261105000000' );
 		$this->caseManager->markCaseNoFurtherAction(
 			$this->caseLookup->getCase( $reviewed, self::QUEUE ),
-			$this->getTestUser()->getUserIdentity()
+			$reviewer
 		);
 		$closed = $this->openCase( '20261103000000' );
 		$this->caseManager->closeCase( $this->caseLookup->getCase( $closed, self::QUEUE ) );
@@ -284,13 +285,20 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 			array_values( $this->getShownAccounts( $page ) ),
 			'Including reviewed cases adds the case a reviewer handled, not the case a block closed'
 		);
-		$this->assertSame(
-			'{"updated":"20261105000000","isNoFurtherAction":true}',
-			DOMCompat::getAttribute(
-				$this->assertSelectorMatchesOneElementInNode( $page, 'tbody tr:first-child [data-verdicts]' ),
-				'data-verdicts'
-			),
+		$verdicts = json_decode( DOMCompat::getAttribute(
+			$this->assertSelectorMatchesOneElementInNode( $page, 'tbody tr:first-child [data-verdicts]' ),
+			'data-verdicts'
+		), true );
+		$this->assertArrayContains(
+			[ 'updated' => '20261105000000', 'isNoFurtherAction' => true ],
+			$verdicts,
 			'The row of a reviewed case says that it needs no further action'
+		);
+		$reviewerName = $reviewer->getName();
+		$this->assertSame(
+			"(wikimediaantiabuse-special-abuse-review-verdict-attribution: $reviewerName, $reviewerName)",
+			DOMCompat::getBody( DOMUtils::parseHTML( $verdicts['attributionHtml'] ) )->textContent,
+			'The row of a reviewed case names the reviewer who handled it'
 		);
 	}
 
@@ -392,6 +400,8 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 			$this->caseLookup,
 			$services->get( 'WikimediaAntiAbuseAbuseReviewCaseUserLookup' ),
 			$services->get( 'WikimediaAntiAbuseAbuseReviewEnabledTagsProvider' ),
+			$services->get( 'WikimediaAntiAbuseAbuseReviewVerdictPerformerLookup' ),
+			$services->get( 'WikimediaAntiAbuseAbuseReviewVerdictAttributionFormatter' ),
 			new NullLogger(),
 			$filters
 		);

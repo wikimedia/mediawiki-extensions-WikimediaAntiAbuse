@@ -19,6 +19,15 @@
 		<cdx-progress-indicator v-if="busy">
 			{{ $i18n( 'wikimediaantiabuse-special-abuse-review-action-in-progress' ).text() }}
 		</cdx-progress-indicator>
+
+		<!-- HTML derived from message parsed on server-side -->
+		<!-- eslint-disable vue/no-v-html -->
+		<span
+			v-if="attribution"
+			class="mw-wikimediaantiabuse-abuse-review-verdict-performer"
+			v-html="attribution"
+		></span>
+		<!-- eslint-enable vue/no-v-html -->
 	</span>
 </template>
 
@@ -42,11 +51,14 @@ module.exports = exports = defineComponent( {
 	props: {
 		caseId: { type: Number, required: true },
 		updated: { type: String, required: true },
-		isNoFurtherAction: { type: Boolean, default: false }
+		isNoFurtherAction: { type: Boolean, default: false },
+		attributionHtml: { type: String, default: null }
 	},
 	setup( props ) {
 		const busy = ref( false );
 		const verdict = ref( props.isNoFurtherAction ? 'noFurtherAction' : null );
+		const attribution = ref( props.attributionHtml );
+		const viewerBylines = mw.config.get( 'wgWikimediaAntiAbuseViewerBylines' ) || {};
 
 		const markNoFurtherAction = async () => {
 			if ( busy.value ) {
@@ -54,8 +66,11 @@ module.exports = exports = defineComponent( {
 			}
 			busy.value = true;
 			try {
-				await markCaseNoFurtherAction( props.caseId, props.updated );
+				const response = await markCaseNoFurtherAction( props.caseId, props.updated );
 				verdict.value = 'noFurtherAction';
+				if ( response.changed ) {
+					attribution.value = viewerBylines.recorded || null;
+				}
 			} catch ( error ) {
 				mw.notify(
 					actionErrorMessage( error, FALLBACK_ERROR ),
@@ -69,6 +84,7 @@ module.exports = exports = defineComponent( {
 		return {
 			busy,
 			verdict,
+			attribution,
 			buttonLabel: mw.msg( BUTTON_LABEL ),
 			chipLabel: mw.msg( CHIP_LABEL ),
 			cdxIconCheck,

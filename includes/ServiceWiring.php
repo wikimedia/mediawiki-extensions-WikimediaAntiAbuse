@@ -206,6 +206,8 @@ return [
 		$services->get( 'WikimediaAntiAbuseAbuseReviewAccountCaseLookup' ),
 		$services->get( 'WikimediaAntiAbuseAbuseReviewCaseUserLookup' ),
 		$services->get( 'WikimediaAntiAbuseAbuseReviewEnabledTagsProvider' ),
+		$services->get( 'WikimediaAntiAbuseAbuseReviewVerdictPerformerLookup' ),
+		$services->get( 'WikimediaAntiAbuseAbuseReviewVerdictAttributionFormatter' ),
 		$services->getConnectionProvider(),
 		$services->getLinkBatchFactory(),
 		$services->get( 'WikimediaAntiAbuseLogger' )

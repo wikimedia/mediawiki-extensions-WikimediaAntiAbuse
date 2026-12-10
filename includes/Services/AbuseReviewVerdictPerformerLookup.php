@@ -5,6 +5,8 @@ declare( strict_types=1 );
 namespace MediaWiki\Extension\WikimediaAntiAbuse\Services;
 
 use MediaWiki\ChangeTags\ChangeTagsStore;
+use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewCase;
+use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewCaseState;
 use MediaWiki\Extension\WikimediaAntiAbuse\Hooks\Handlers\ChangeTagsHandler;
 use MediaWiki\Permissions\Authority;
 use MediaWiki\User\UserIdentity;
@@ -51,7 +53,7 @@ class AbuseReviewVerdictPerformerLookup {
 			return [];
 		}
 
-		return $this->resolvePerformers(
+		return $this->mapToVisibleUsers(
 			$this->attributedActorIds(
 				$this->fetchActorIds( $revisionIds, array_flip( $tagIds ) ),
 				$tag,
@@ -59,6 +61,23 @@ class AbuseReviewVerdictPerformerLookup {
 			),
 			$authority
 		);
+	}
+
+	/**
+	 * Looks up the reviewer who handled each account case, if the authority can see the reviewer.
+	 *
+	 * @param AbuseReviewCase[] $cases
+	 * @return array<int,UserIdentity> The reviewer, keyed by case ID
+	 */
+	public function lookUpCaseReviewers( array $cases, Authority $authority ): array {
+		$reviewerActorIdsByCaseId = [];
+		foreach ( $cases as $case ) {
+			if ( $case->state === AbuseReviewCaseState::HANDLED && $case->handledByActorId !== 0 ) {
+				$reviewerActorIdsByCaseId[$case->id] = $case->handledByActorId;
+			}
+		}
+
+		return $this->mapToVisibleUsers( $reviewerActorIdsByCaseId, $authority );
 	}
 
 	private function attributedActorIds( array $actorIds, string $tag, array $verdictTags ): array {
@@ -110,17 +129,17 @@ class AbuseReviewVerdictPerformerLookup {
 		return $actorIds;
 	}
 
-	private function resolvePerformers( array $actorIds, Authority $authority ): array {
+	private function mapToVisibleUsers( array $actorIds, Authority $authority ): array {
 		$usersByActorId = $this->fetchUsersByActorId(
 			array_unique( array_values( $actorIds ) ),
 			$authority
 		);
 
 		$performers = [];
-		foreach ( $actorIds as $revisionId => $actorId ) {
+		foreach ( $actorIds as $id => $actorId ) {
 			$user = $usersByActorId[$actorId] ?? null;
 			if ( $user !== null ) {
-				$performers[$revisionId] = $user;
+				$performers[$id] = $user;
 			}
 		}
 

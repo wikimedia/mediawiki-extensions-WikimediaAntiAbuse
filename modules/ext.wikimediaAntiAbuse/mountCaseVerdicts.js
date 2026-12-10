@@ -13,8 +13,12 @@ function mountCaseVerdicts() {
 	const mountPoints = document.querySelectorAll( CASE_APP_SELECTOR );
 	Array.prototype.forEach.call( mountPoints, ( mountPoint ) => {
 		const caseId = Number( mountPoint.dataset.caseId );
-		const { updated, isNoFurtherAction } = JSON.parse( mountPoint.dataset.verdicts );
-		const app = Vue.createMwApp( CaseVerdicts, { caseId, updated, isNoFurtherAction } );
+		const { updated, isNoFurtherAction, attributionHtml } =
+			JSON.parse( mountPoint.dataset.verdicts );
+		const app = Vue.createMwApp(
+			CaseVerdicts,
+			{ caseId, updated, isNoFurtherAction, attributionHtml }
+		);
 		app.config.idPrefix = CASE_ID_PREFIX + caseId;
 		app.mount( mountPoint );
 	} );

@@ -12,6 +12,8 @@ use MediaWiki\Extension\WikimediaAntiAbuse\Hooks\Handlers\ChangeTagsHandler;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountCaseLookup;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewCaseUserLookup;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewEnabledTagsProvider;
+use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewVerdictAttributionFormatter;
+use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewVerdictPerformerLookup;
 use MediaWiki\Extension\WikimediaAntiAbuse\Special\FlaggedAccountsTab;
 use MediaWiki\Page\LinkBatchFactory;
 use MediaWiki\Tests\Unit\Permissions\MockAuthorityTrait;
@@ -55,6 +57,8 @@ class FlaggedAccountsTabTest extends MediaWikiUnitTestCase {
 			$caseLookup,
 			$caseUserLookup,
 			$enabledTagsProvider,
+			$this->createNoOpMock( AbuseReviewVerdictPerformerLookup::class ),
+			$this->createNoOpMock( AbuseReviewVerdictAttributionFormatter::class ),
 			$this->createNoOpMock( IConnectionProvider::class ),
 			$this->createNoOpMock( LinkBatchFactory::class ),
 			new NullLogger()

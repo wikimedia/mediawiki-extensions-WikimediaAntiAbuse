@@ -4,6 +4,8 @@ declare( strict_types=1 );
 
 namespace MediaWiki\Extension\WikimediaAntiAbuse\Tests\Integration\Services;
 
+use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewCase;
+use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewCaseState;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewVerdictPerformerLookup;
 use MediaWiki\Extension\WikimediaAntiAbuse\Tests\Integration\AbuseReviewRevisionTestTrait;
 use MediaWiki\Permissions\Authority;
@@ -229,6 +231,41 @@ class AbuseReviewVerdictPerformerLookupTest extends MediaWikiIntegrationTestCase
 			),
 			'A verdict on a content policy the wiki has switched off stays hidden from a viewer '
 				. 'holding every right its tag would be restricted to'
+		);
+	}
+
+	public function testLookUpCaseReviewersReturnsOnlyHandledCases(): void {
+		$reviewer = $this->getTestUser()->getUser();
+		$cases = [
+			new AbuseReviewCase( 7, 10, AbuseReviewCaseState::HANDLED, self::RECORDED_AT, $reviewer->getActorId() ),
+			new AbuseReviewCase( 8, 20, AbuseReviewCaseState::HANDLED, self::RECORDED_AT, 0 ),
+			new AbuseReviewCase( 9, 30, AbuseReviewCaseState::OPEN, self::RECORDED_AT, $reviewer->getActorId() ),
+		];
+
+		$this->assertEquals(
+			[ 7 => $this->getExpectedPerformer( $reviewer ) ],
+			$this->getObjectUnderTest()->lookUpCaseReviewers( $cases, $this->mockRegisteredNullAuthority() ),
+			'Only the case a reviewer handled is given its reviewer'
+		);
+	}
+
+	public function testLookUpCaseReviewersExcludesHiddenReviewer(): void {
+		$reviewer = $this->getMutableTestUser()->getUser();
+		$this->hideUser( $reviewer );
+		$case = new AbuseReviewCase( 7, 10, AbuseReviewCaseState::HANDLED, self::RECORDED_AT, $reviewer->getActorId() );
+
+		$this->assertSame(
+			[],
+			$this->getObjectUnderTest()->lookUpCaseReviewers( [ $case ], $this->mockRegisteredNullAuthority() ),
+			'A hidden reviewer is named to nobody who may not see hidden users'
+		);
+		$this->assertEquals(
+			[ 7 => $this->getExpectedPerformer( $reviewer ) ],
+			$this->getObjectUnderTest()->lookUpCaseReviewers(
+				[ $case ],
+				$this->mockRegisteredAuthorityWithPermissions( [ 'hideuser' ] )
+			),
+			'A viewer who may see hidden users is given the hidden reviewer'
 		);
 	}
 

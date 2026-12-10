@@ -11,6 +11,8 @@ use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewCaseState;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountCaseLookup;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewCaseUserLookup;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewEnabledTagsProvider;
+use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewVerdictAttributionFormatter;
+use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewVerdictPerformerLookup;
 use MediaWiki\Extension\WikimediaAntiAbuse\Special\Pager\FlaggedAccountsPager;
 use MediaWiki\Linker\LinkRenderer;
 use MediaWiki\Output\OutputPage;
@@ -34,6 +36,8 @@ class FlaggedAccountsTab {
 		private readonly AbuseReviewAccountCaseLookup $caseLookup,
 		private readonly AbuseReviewCaseUserLookup $caseUserLookup,
 		private readonly AbuseReviewEnabledTagsProvider $enabledTagsProvider,
+		private readonly AbuseReviewVerdictPerformerLookup $verdictPerformerLookup,
+		private readonly AbuseReviewVerdictAttributionFormatter $verdictAttributionFormatter,
 		private readonly IConnectionProvider $dbProvider,
 		private readonly LinkBatchFactory $linkBatchFactory,
 		private readonly LoggerInterface $logger,
@@ -95,6 +99,8 @@ class FlaggedAccountsTab {
 			$this->caseLookup,
 			$this->caseUserLookup,
 			$this->enabledTagsProvider,
+			$this->verdictPerformerLookup,
+			$this->verdictAttributionFormatter,
 			$this->logger,
 			$filters
 		);

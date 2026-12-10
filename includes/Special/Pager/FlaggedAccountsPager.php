@@ -13,6 +13,8 @@ use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewCaseState;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountCaseLookup;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewCaseUserLookup;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewEnabledTagsProvider;
+use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewVerdictAttributionFormatter;
+use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewVerdictPerformerLookup;
 use MediaWiki\Html\Html;
 use MediaWiki\Linker\Linker;
 use MediaWiki\Linker\LinkRenderer;
@@ -43,6 +45,9 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 	/** @var array<int,array<string,int>> */
 	private array $flagCountsByCaseId = [];
 
+	/** @var array<int,UserIdentity> */
+	private array $reviewersByCaseId = [];
+
 	private bool $readLimitReached = false;
 
 	/** The state of the cases that getQueryInfo() selects */
@@ -56,6 +61,8 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 		private readonly AbuseReviewAccountCaseLookup $caseLookup,
 		private readonly AbuseReviewCaseUserLookup $caseUserLookup,
 		AbuseReviewEnabledTagsProvider $enabledTagsProvider,
+		private readonly AbuseReviewVerdictPerformerLookup $verdictPerformerLookup,
+		private readonly AbuseReviewVerdictAttributionFormatter $verdictAttributionFormatter,
 		private readonly LoggerInterface $logger,
 		private readonly AbuseReviewAccountQueueFilters $filters,
 	) {
@@ -114,12 +121,23 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 		foreach ( $flagCounts as $flag => $count ) {
 			$chips .= $this->buildFlagChip( $flag, $count );
 		}
+		$reviewer = $this->reviewersByCaseId[$case->id] ?? null;
+		$attributionHtml = null;
+		if ( $reviewer !== null ) {
+			$attributionHtml = $this->verdictAttributionFormatter->format(
+				$this->getContext(),
+				$reviewer,
+				true
+			);
+		}
+		// @phan-suppress-next-line SecurityCheck-DoubleEscaped
 		$mountPoint = Html::element( 'span', [
 			'class' => 'mw-wikimediaantiabuse-abuse-review-case-verdicts-app',
 			'data-case-id' => $case->id,
 			'data-verdicts' => json_encode( [
 				'updated' => $case->updatedTimestamp,
 				'isNoFurtherAction' => $case->state === AbuseReviewCaseState::HANDLED,
+				'attributionHtml' => $attributionHtml,
 			], JSON_THROW_ON_ERROR ),
 		] );
 
@@ -265,8 +283,14 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 		parent::doBatchLookups();
 
 		$linkBatch = $this->linkBatchFactory->newLinkBatch()->setCaller( __METHOD__ );
+		$cases = [];
 		foreach ( $this->mResult as $row ) {
 			$linkBatch->addUser( $this->usersByActorId[(int)$row->arc_actor] );
+			$cases[] = $this->caseLookup->newCaseFromRow( $row );
+		}
+		$this->reviewersByCaseId = $this->verdictPerformerLookup->lookUpCaseReviewers( $cases, $this->getAuthority() );
+		foreach ( $this->reviewersByCaseId as $reviewer ) {
+			$linkBatch->addUser( $reviewer );
 		}
 		$linkBatch->execute();
 	}

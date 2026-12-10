@@ -5,8 +5,15 @@ const { mountCaseVerdicts } = require( 'ext.wikimediaAntiAbuse/mountCaseVerdicts
 
 const MARK_NO_FURTHER_ACTION_BUTTON_LABEL =
 	'(wikimediaantiabuse-special-abuse-review-action-mark-no-further-action)';
+const PERFORMER = '.mw-wikimediaantiabuse-abuse-review-verdict-performer';
+const PRIOR_ATTRIBUTION = 'Recorded by <a href="/wiki/User:PriorReviewer">PriorReviewer</a>';
+const RECORDED_ATTRIBUTION = 'Recorded by <a href="/wiki/User:CurrentUser">CurrentUser</a>';
 
-QUnit.module( 'ext.wikimediaAntiAbuse.mountCaseVerdicts', QUnit.newMwEnvironment() );
+QUnit.module( 'ext.wikimediaAntiAbuse.mountCaseVerdicts', QUnit.newMwEnvironment( {
+	beforeEach() {
+		mw.config.set( 'wgWikimediaAntiAbuseViewerBylines', { recorded: RECORDED_ATTRIBUTION } );
+	}
+} ) );
 
 function makeAccountRow( verdicts = '{"updated":"20261201000000"}' ) {
 	const table = document.createElement( 'table' );
@@ -57,9 +64,12 @@ QUnit.test( 'an account row sends its one verdict to its case', async function (
 	);
 } );
 
-QUnit.test( 'a recorded verdict shows its chip', async function ( assert ) {
+QUnit.test.each( 'a verdict shows its chip and, if new, a byline', {
+	'the case took the verdict': { changed: true, expectedBylines: [ RECORDED_ATTRIBUTION ] },
+	'another reviewer had handled the case first': { changed: false, expectedBylines: [] }
+}, async function ( assert, data ) {
 	this.sandbox.stub( mw.Rest.prototype, 'post' )
-		.returns( { then: ( onSuccess ) => onSuccess( {} ) } );
+		.returns( { then: ( onSuccess ) => onSuccess( { changed: data.changed } ) } );
 	this.sandbox.stub( mw.Api.prototype, 'getToken' ).returns( Promise.resolve( 'token' ) );
 
 	const row = makeAccountRow();
@@ -73,10 +83,17 @@ QUnit.test( 'a recorded verdict shows its chip', async function ( assert ) {
 		'(wikimediaantiabuse-special-abuse-review-verdict-chip-no-further-action)',
 		'the row shows the verdict in place of the button'
 	);
+	assert.deepEqual(
+		Array.from( row.querySelectorAll( PERFORMER ), ( performer ) => performer.innerHTML ),
+		data.expectedBylines,
+		'the row names the viewer only when the verdict changed the case'
+	);
 } );
 
-QUnit.test( 'a handled account row starts with its chip', ( assert ) => {
-	const row = makeAccountRow( '{"updated":"20261201000000","isNoFurtherAction":true}' );
+QUnit.test( 'a handled account row starts with its chip and its reviewer', ( assert ) => {
+	const row = makeAccountRow(
+		JSON.stringify( { updated: '20261201000000', isNoFurtherAction: true, attributionHtml: PRIOR_ATTRIBUTION } )
+	);
 	mountCaseVerdicts();
 
 	assert.strictEqual( row.querySelectorAll( 'button' ).length, 0, 'the handled row offers no verdict button' );
@@ -85,4 +102,5 @@ QUnit.test( 'a handled account row starts with its chip', ( assert ) => {
 		'(wikimediaantiabuse-special-abuse-review-verdict-chip-no-further-action)',
 		'the handled row shows the verdict chip on load'
 	);
+	assert.strictEqual( row.querySelector( PERFORMER ).innerHTML, PRIOR_ATTRIBUTION, 'the reviewer is named on load' );
 } );

@@ -91,21 +91,6 @@ class SpecialAbuseReview extends SpecialPage {
 
 		$this->selectTab();
 		$appliedFilters = $this->parseFilters();
-		if ( $this->selectedTab === FlaggedAccountsTab::TAB_ID ) {
-			$this->getOutput()->addHTML( '<div id="mw-wikimediaantiabuse-abuse-review-filter-app"></div>' );
-			$this->getOutput()->addHTML( $this->buildTabs() );
-			$pager = $this->flaggedAccountsTab->render(
-				$this->getOutput(),
-				$this->getLinkRenderer(),
-				new AbuseReviewAccountQueueFilters(
-					$this->usernamesFilter,
-					includeReviewedCases: $this->includeHandledRevisions
-				)
-			);
-			$this->submitPageLoadInteraction( $pager, $appliedFilters );
-			return;
-		}
-
 		$this->getOutput()->addJsConfigVars(
 			'wgWikimediaAntiAbuseViewerBylines',
 			[
@@ -121,6 +106,21 @@ class SpecialAbuseReview extends SpecialPage {
 				),
 			]
 		);
+		if ( $this->selectedTab === FlaggedAccountsTab::TAB_ID ) {
+			$this->getOutput()->addHTML( '<div id="mw-wikimediaantiabuse-abuse-review-filter-app"></div>' );
+			$this->getOutput()->addHTML( $this->buildTabs() );
+			$pager = $this->flaggedAccountsTab->render(
+				$this->getOutput(),
+				$this->getLinkRenderer(),
+				new AbuseReviewAccountQueueFilters(
+					$this->usernamesFilter,
+					includeReviewedCases: $this->includeHandledRevisions
+				)
+			);
+			$this->submitPageLoadInteraction( $pager, $appliedFilters );
+			return;
+		}
+
 		$this->getOutput()->addHtml( '<div id="mw-wikimediaantiabuse-abuse-review-filter-app"></div>' );
 
 		if ( $this->abuseReviewTag !== '' ) {
