@@ -234,7 +234,7 @@ class AbuseReviewVerdictPerformerLookupTest extends MediaWikiIntegrationTestCase
 		);
 	}
 
-	public function testLookUpCaseReviewersReturnsOnlyHandledCases(): void {
+	public function testLookUpCaseReviewersReturnsCasesWithReviewer(): void {
 		$reviewer = $this->getTestUser()->getUser();
 		$cases = [
 			new AbuseReviewCase( 7, 10, AbuseReviewCaseState::HANDLED, self::RECORDED_AT, $reviewer->getActorId() ),
@@ -243,9 +243,9 @@ class AbuseReviewVerdictPerformerLookupTest extends MediaWikiIntegrationTestCase
 		];
 
 		$this->assertEquals(
-			[ 7 => $this->getExpectedPerformer( $reviewer ) ],
+			[ 7 => $this->getExpectedPerformer( $reviewer ), 9 => $this->getExpectedPerformer( $reviewer ) ],
 			$this->getObjectUnderTest()->lookUpCaseReviewers( $cases, $this->mockRegisteredNullAuthority() ),
-			'Only the case a reviewer handled is given its reviewer'
+			'Each case with a reviewer, handled or sent back, is given that reviewer'
 		);
 	}
 

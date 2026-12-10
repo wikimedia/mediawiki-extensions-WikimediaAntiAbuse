@@ -302,6 +302,24 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 		);
 	}
 
+	public function testNamesWhoSentACaseBackForReview(): void {
+		$account = $this->openCase( '20261101000000' );
+		$sender = $this->getTestUser()->getUserIdentity();
+		$this->caseManager->markCaseNoFurtherAction( $this->caseLookup->getCase( $account, self::QUEUE ), $sender );
+		$this->caseManager->unmarkCaseNoFurtherAction( $this->caseLookup->getCase( $account, self::QUEUE ), $sender );
+
+		$verdicts = json_decode( DOMCompat::getAttribute(
+			$this->assertSelectorMatchesOneElementInNode( $this->renderPage( [], $this->viewer ), '[data-verdicts]' ),
+			'data-verdicts'
+		), true );
+		$senderName = $sender->getName();
+		$this->assertSame(
+			"(wikimediaantiabuse-special-abuse-review-verdict-returned-attribution: $senderName, $senderName)",
+			DOMCompat::getBody( DOMUtils::parseHTML( $verdicts['attributionHtml'] ) )->textContent,
+			'The row of a case sent back for review names who sent it back'
+		);
+	}
+
 	public function testPagesThroughOpenAndReviewedCasesInOrder(): void {
 		$reviewer = $this->getTestUser()->getUserIdentity();
 		$names = [];

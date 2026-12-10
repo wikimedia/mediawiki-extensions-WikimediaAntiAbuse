@@ -121,13 +121,14 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 		foreach ( $flagCounts as $flag => $count ) {
 			$chips .= $this->buildFlagChip( $flag, $count );
 		}
+		$isNoFurtherAction = $case->state === AbuseReviewCaseState::HANDLED;
 		$reviewer = $this->reviewersByCaseId[$case->id] ?? null;
 		$attributionHtml = null;
 		if ( $reviewer !== null ) {
 			$attributionHtml = $this->verdictAttributionFormatter->format(
 				$this->getContext(),
 				$reviewer,
-				true
+				$isNoFurtherAction
 			);
 		}
 		// @phan-suppress-next-line SecurityCheck-DoubleEscaped
@@ -136,7 +137,7 @@ class FlaggedAccountsPager extends AbuseReviewPager {
 			'data-case-id' => $case->id,
 			'data-verdicts' => json_encode( [
 				'updated' => $case->updatedTimestamp,
-				'isNoFurtherAction' => $case->state === AbuseReviewCaseState::HANDLED,
+				'isNoFurtherAction' => $isNoFurtherAction,
 				'attributionHtml' => $attributionHtml,
 			], JSON_THROW_ON_ERROR ),
 		] );

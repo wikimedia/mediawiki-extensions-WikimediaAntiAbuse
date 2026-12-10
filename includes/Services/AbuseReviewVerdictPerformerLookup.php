@@ -6,7 +6,6 @@ namespace MediaWiki\Extension\WikimediaAntiAbuse\Services;
 
 use MediaWiki\ChangeTags\ChangeTagsStore;
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewCase;
-use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewCaseState;
 use MediaWiki\Extension\WikimediaAntiAbuse\Hooks\Handlers\ChangeTagsHandler;
 use MediaWiki\Permissions\Authority;
 use MediaWiki\User\UserIdentity;
@@ -64,7 +63,7 @@ class AbuseReviewVerdictPerformerLookup {
 	}
 
 	/**
-	 * Looks up the reviewer who handled each account case, if the authority can see the reviewer.
+	 * Looks up the reviewer who handled each account case or sent it back for review, if the authority can see them.
 	 *
 	 * @param AbuseReviewCase[] $cases
 	 * @return array<int,UserIdentity> The reviewer, keyed by case ID
@@ -72,7 +71,7 @@ class AbuseReviewVerdictPerformerLookup {
 	public function lookUpCaseReviewers( array $cases, Authority $authority ): array {
 		$reviewerActorIdsByCaseId = [];
 		foreach ( $cases as $case ) {
-			if ( $case->state === AbuseReviewCaseState::HANDLED && $case->handledByActorId !== 0 ) {
+			if ( $case->handledByActorId !== 0 ) {
 				$reviewerActorIdsByCaseId[$case->id] = $case->handledByActorId;
 			}
 		}
