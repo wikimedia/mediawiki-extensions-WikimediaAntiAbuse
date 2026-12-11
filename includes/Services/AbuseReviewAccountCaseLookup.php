@@ -122,15 +122,11 @@ class AbuseReviewAccountCaseLookup {
 			'fields' => self::CASE_FIELDS,
 			'conds' => [
 				'arc_queue_id' => $queue->getId(),
-				'arc_state' => $state->value,
+				...$this->newStateConditions( $dbr, $state ),
 			],
 		];
 		if ( $queue === AbuseReviewAccountQueue::FLAGGED_EDITS ) {
 			$queryInfo['conds'][] = $this->newFlagThresholdCondition( $dbr, $flags );
-		}
-		if ( $state === AbuseReviewCaseState::HANDLED ) {
-			// A case that a block or lock closed has no reviewer.
-			$queryInfo['conds'][] = $dbr->expr( 'arc_handled_by_actor', '!=', 0 );
 		}
 		if ( $actorIds ) {
 			$queryInfo['conds']['arc_actor'] = $actorIds;
@@ -190,7 +186,7 @@ class AbuseReviewAccountCaseLookup {
 			$queryBuilder->andWhere( [ 'arc_actor' => $actorId ] );
 		}
 		if ( $state !== null ) {
-			$queryBuilder->andWhere( [ 'arc_state' => $state->value ] );
+			$queryBuilder->andWhere( $this->newStateConditions( $dbr, $state ) );
 		}
 		if ( $offset !== null ) {
 			$queryBuilder->andWhere( $dbr->buildComparison( '<=', [
@@ -208,6 +204,19 @@ class AbuseReviewAccountCaseLookup {
 		}
 
 		return $cases;
+	}
+
+	/**
+	 * Returns the conditions that a case is in the given state.
+	 */
+	private function newStateConditions( IReadableDatabase $dbr, AbuseReviewCaseState $state ): array {
+		$conditions = [ 'arc_state' => $state->value ];
+		if ( $state === AbuseReviewCaseState::HANDLED ) {
+			// A case that a block or lock closed has no reviewer.
+			$conditions[] = $dbr->expr( 'arc_handled_by_actor', '!=', 0 );
+		}
+
+		return $conditions;
 	}
 
 	/**

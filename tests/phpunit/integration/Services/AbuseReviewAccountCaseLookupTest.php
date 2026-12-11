@@ -111,7 +111,8 @@ class AbuseReviewAccountCaseLookupTest extends MediaWikiIntegrationTestCase {
 			'tiedFirst' => $this->openCaseAt( '20261102000000', properties: $vandalismCounts ),
 			'tiedSecond' => $this->openCaseAt( '20261102000000', properties: $vandalismCounts ),
 			'oldest' => $this->openCaseAt( '20261101000000', properties: $vandalismCounts ),
-			'handled' => $this->openCaseAt( '20261103000000', AbuseReviewCaseState::HANDLED, $vandalismCounts ),
+			'handled' => $this->openCaseAt( '20261103000000', AbuseReviewCaseState::HANDLED, $vandalismCounts, 7 ),
+			'closedByBlock' => $this->openCaseAt( self::NOW, AbuseReviewCaseState::HANDLED, $vandalismCounts ),
 			'vandalismAndLinkSpam' => $this->openCaseAt( '20261104000000', properties: [
 				$countPrefix . ChangeTagsHandler::VANDALISM_TAG => 2,
 				$countPrefix . ChangeTagsHandler::LINK_SPAM_TAG => 1,
@@ -138,8 +139,8 @@ class AbuseReviewAccountCaseLookupTest extends MediaWikiIntegrationTestCase {
 		$this->assertEquals(
 			$expectedCases,
 			$this->caseLookup->getCases( self::QUEUE, $state, $flags, $limit, $offset ),
-			'The lookup returns the cases of the queue in the state whose counts of the given flags add up to 3 '
-				. 'or more, most recently updated first, from the offset'
+			'The lookup returns the cases of the queue in the state, handled ones only with a reviewer, whose counts '
+				. 'of the given flags add up to 3 or more, most recently updated first, from the offset'
 		);
 	}
 
@@ -246,7 +247,8 @@ class AbuseReviewAccountCaseLookupTest extends MediaWikiIntegrationTestCase {
 	private function openCaseAt(
 		string $timestamp,
 		AbuseReviewCaseState $state = AbuseReviewCaseState::OPEN,
-		array $properties = []
+		array $properties = [],
+		int $handledByActorId = 0
 	): AbuseReviewCase {
 		ConvertibleTimestamp::setFakeTime( $timestamp );
 		$user = $this->getMutableTestUser()->getUser();
@@ -259,11 +261,11 @@ class AbuseReviewAccountCaseLookupTest extends MediaWikiIntegrationTestCase {
 			->fetchField();
 		$this->getDb()->newUpdateQueryBuilder()
 			->update( 'abuse_review_case' )
-			->set( [ 'arc_state' => $state->value ] )
+			->set( [ 'arc_state' => $state->value, 'arc_handled_by_actor' => $handledByActorId ] )
 			->where( [ 'arc_id' => $caseId ] )
 			->caller( __METHOD__ )
 			->execute();
 
-		return new AbuseReviewCase( $caseId, $user->getActorId(), $state, $timestamp, 0 );
+		return new AbuseReviewCase( $caseId, $user->getActorId(), $state, $timestamp, $handledByActorId );
 	}
 }
