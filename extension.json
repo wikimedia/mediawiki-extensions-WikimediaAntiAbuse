@@ -328,6 +328,7 @@
 				"components/FilterDialogPageFilter.vue",
 				"components/FilterDialogRevisionFilter.vue",
 				"mountFilterDialog.js",
+				"markLoadingTabOnClick.js",
 				{
 					"name": "icons.json",
 					"callback": "MediaWiki\\ResourceLoader\\CodexModule::getIcons",

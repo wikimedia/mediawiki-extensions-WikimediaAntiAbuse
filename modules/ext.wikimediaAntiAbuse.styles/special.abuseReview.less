@@ -416,11 +416,19 @@ html {
 		border-bottom-left-radius: 0;
 		border-bottom-right-radius: 0;
 
-		// The hover style from Codex uses the :enabled selector which only works on buttons and not links,
+		// The hover and active styles from Codex use the :enabled selector which only works on buttons and not links,
 		// so re-state the styles here.
-		&:hover {
-			color: @color-progressive--hover;
-			box-shadow: inset 0 -2px 0 0 @color-progressive--hover;
+		&:not( [ aria-selected='true' ] ) {
+			&:hover {
+				color: @color-progressive--hover;
+				box-shadow: inset 0 -2px 0 0 @box-shadow-color-progressive-selected--hover;
+			}
+
+			&:active,
+			&.mw-wikimediaantiabuse-abuse-review-tab--loading {
+				color: @color-progressive--active;
+				box-shadow: inset 0 -2px 0 0 @box-shadow-color-progressive-selected--active;
+			}
 		}
 	}
 
