@@ -26,7 +26,8 @@ class FlaggedAccountsTabTest extends MediaWikiIntegrationTestCase {
 
 	private const AbuseReviewAccountQueue QUEUE = AbuseReviewAccountQueue::FLAGGED_EDITS;
 	private const array VANDALISM_FLAGS = [
-		FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . ChangeTagsHandler::VANDALISM_TAG => 3,
+		FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . ChangeTagsHandler::VANDALISM_TAG =>
+			FlaggedAccountCaseProperties::FLAGGED_EDIT_THRESHOLD,
 	];
 
 	private FlaggedAccountsTab $flaggedAccountsTab;

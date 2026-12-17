@@ -711,7 +711,10 @@ class SpecialAbuseReviewTest extends SpecialAbuseReviewTestBase {
 		$this->getServiceContainer()->get( 'WikimediaAntiAbuseAbuseReviewAccountCaseManager' )->openCase(
 			$this->getMutableTestUser()->getUserIdentity(),
 			AbuseReviewAccountQueue::FLAGGED_EDITS,
-			[ FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . ChangeTagsHandler::LINK_SPAM_TAG => 3 ]
+			[
+				FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . ChangeTagsHandler::LINK_SPAM_TAG =>
+					FlaggedAccountCaseProperties::FLAGGED_EDIT_THRESHOLD,
+			]
 		);
 
 		[ $html ] = $this->executeSpecialPage(
@@ -797,7 +800,10 @@ class SpecialAbuseReviewTest extends SpecialAbuseReviewTestBase {
 		$this->getServiceContainer()->get( 'WikimediaAntiAbuseAbuseReviewAccountCaseManager' )->openCase(
 			$this->getMutableTestUser()->getUserIdentity(),
 			AbuseReviewAccountQueue::FLAGGED_EDITS,
-			[ FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . self::PERSONAL_INFO_TAG => 3 ]
+			[
+				FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . self::PERSONAL_INFO_TAG =>
+					FlaggedAccountCaseProperties::FLAGGED_EDIT_THRESHOLD,
+			]
 		);
 
 		$context = RequestContext::getMain();
@@ -849,7 +855,10 @@ class SpecialAbuseReviewTest extends SpecialAbuseReviewTestBase {
 		] ] );
 		$caseManager = $this->getServiceContainer()->get( 'WikimediaAntiAbuseAbuseReviewAccountCaseManager' );
 		$queue = AbuseReviewAccountQueue::FLAGGED_EDITS;
-		$flags = [ FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . self::PERSONAL_INFO_TAG => 3 ];
+		$flags = [
+			FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . self::PERSONAL_INFO_TAG =>
+				FlaggedAccountCaseProperties::FLAGGED_EDIT_THRESHOLD,
+		];
 		$account = $this->getMutableTestUser()->getUserIdentity();
 		$caseManager->openCase( $account, $queue, $flags );
 		$caseManager->openCase( $this->getMutableTestUser()->getUserIdentity(), $queue, $flags );
@@ -876,7 +885,10 @@ class SpecialAbuseReviewTest extends SpecialAbuseReviewTestBase {
 		$services = $this->getServiceContainer();
 		$caseManager = $services->get( 'WikimediaAntiAbuseAbuseReviewAccountCaseManager' );
 		$queue = AbuseReviewAccountQueue::FLAGGED_EDITS;
-		$flags = [ FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . self::PERSONAL_INFO_TAG => 3 ];
+		$flags = [
+			FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . self::PERSONAL_INFO_TAG =>
+				FlaggedAccountCaseProperties::FLAGGED_EDIT_THRESHOLD,
+		];
 		$account = $this->getMutableTestUser()->getUserIdentity();
 		$caseManager->openCase( $account, $queue, $flags );
 		$caseManager->markCaseNoFurtherAction(

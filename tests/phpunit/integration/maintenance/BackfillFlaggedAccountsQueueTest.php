@@ -4,6 +4,7 @@ declare( strict_types=1 );
 
 namespace MediaWiki\Extension\WikimediaAntiAbuse\Tests\Integration\Maintenance;
 
+use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\FlaggedAccountCaseProperties;
 use MediaWiki\Extension\WikimediaAntiAbuse\Hooks\Handlers\ChangeTagsHandler;
 use MediaWiki\Extension\WikimediaAntiAbuse\Maintenance\BackfillFlaggedAccountsQueue;
 use MediaWiki\Revision\RevisionRecord;
@@ -49,11 +50,14 @@ class BackfillFlaggedAccountsQueueTest extends MaintenanceBaseTestCase {
 	}
 
 	public function testOpensCasesOfFlaggedAccounts(): void {
-		$accountWithOnlyDeletedEdit = $this->getMutableTestUser()->getUser();
+		$accountWithOnlyDeletedEdits = $this->getMutableTestUser()->getUser();
 		$account = $this->getMutableTestUser()->getUser();
-		$deletedEdit = $this->makeEdit( $accountWithOnlyDeletedEdit, self::ALL_FLAGS, self::FIRST_TIME );
-		$this->deletePage( $deletedEdit->getPage() );
-		$this->makeEdit( $account, self::ALL_FLAGS, self::FIRST_TIME );
+		$editsPerAccount = (int)ceil( FlaggedAccountCaseProperties::FLAGGED_EDIT_THRESHOLD / count( self::ALL_FLAGS ) );
+		for ( $i = 0; $i < $editsPerAccount; $i++ ) {
+			$deletedEdit = $this->makeEdit( $accountWithOnlyDeletedEdits, self::ALL_FLAGS, self::FIRST_TIME );
+			$this->deletePage( $deletedEdit->getPage() );
+			$this->makeEdit( $account, self::ALL_FLAGS, self::FIRST_TIME );
+		}
 
 		ConvertibleTimestamp::setFakeTime( self::RUN_TIME );
 		// Batches of one, so that the script reads and queues more than one batch.
@@ -67,7 +71,7 @@ class BackfillFlaggedAccountsQueueTest extends MaintenanceBaseTestCase {
 			->orderBy( 'arc_actor' )
 			->caller( __METHOD__ )
 			->assertResultSet( [
-				[ $accountWithOnlyDeletedEdit->getActorId(), $this->getDb()->timestamp( self::RUN_TIME ) ],
+				[ $accountWithOnlyDeletedEdits->getActorId(), $this->getDb()->timestamp( self::RUN_TIME ) ],
 				[ $account->getActorId(), $this->getDb()->timestamp( self::RUN_TIME ) ],
 			] );
 	}

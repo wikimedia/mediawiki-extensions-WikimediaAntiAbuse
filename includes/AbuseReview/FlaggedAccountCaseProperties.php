@@ -10,7 +10,7 @@ namespace MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview;
 final class FlaggedAccountCaseProperties {
 
 	/** The number of flagged edits that an account needs to open or update its case. */
-	public const int FLAGGED_EDIT_THRESHOLD = 3;
+	public const int FLAGGED_EDIT_THRESHOLD = 6;
 
 	/** Followed by a change tag, the name of the property that holds the number of flagged edits with that tag. */
 	public const string FLAGGED_EDIT_COUNT_PREFIX = 'flagged_edit_count:';

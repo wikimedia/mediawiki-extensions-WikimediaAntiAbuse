@@ -76,7 +76,10 @@ class MarkCaseVerdictHandlerTest extends MediaWikiIntegrationTestCase {
 		$this->caseManager->openCase(
 			$this->account,
 			AbuseReviewAccountQueue::FLAGGED_EDITS,
-			[ FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . ChangeTagsHandler::PERSONAL_INFO_TAG => 3 ]
+			[
+				FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . ChangeTagsHandler::PERSONAL_INFO_TAG =>
+					FlaggedAccountCaseProperties::FLAGGED_EDIT_THRESHOLD,
+			]
 		);
 		$this->case = $this->caseLookup->getCase( $this->account, AbuseReviewAccountQueue::FLAGGED_EDITS );
 	}
@@ -214,7 +217,8 @@ class MarkCaseVerdictHandlerTest extends MediaWikiIntegrationTestCase {
 			'Case under the threshold of the viewable flags' => [
 				'verdict' => ReviewVerdictHandler::NO_FURTHER_ACTION,
 				'arrange' => static fn ( self $test ) => $test->caseManager->reopenCase( $test->case, [
-					FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . ChangeTagsHandler::PERSONAL_INFO_TAG => 2,
+					FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . ChangeTagsHandler::PERSONAL_INFO_TAG =>
+						FlaggedAccountCaseProperties::FLAGGED_EDIT_THRESHOLD - 1,
 					FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . ChangeTagsHandler::VANDALISM_TAG => 1,
 				] ),
 				'updated' => self::CHANGED,

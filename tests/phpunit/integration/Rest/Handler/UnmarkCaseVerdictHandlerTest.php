@@ -63,7 +63,10 @@ class UnmarkCaseVerdictHandlerTest extends MediaWikiIntegrationTestCase {
 		$this->caseManager->openCase(
 			$account,
 			AbuseReviewAccountQueue::FLAGGED_EDITS,
-			[ FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . ChangeTagsHandler::PERSONAL_INFO_TAG => 3 ]
+			[
+				FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . ChangeTagsHandler::PERSONAL_INFO_TAG =>
+					FlaggedAccountCaseProperties::FLAGGED_EDIT_THRESHOLD,
+			]
 		);
 		$this->case = $this->caseLookup->getCase( $account, AbuseReviewAccountQueue::FLAGGED_EDITS );
 	}

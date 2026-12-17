@@ -130,7 +130,8 @@ class AbuseReviewAccountCaseLookupTest extends MediaWikiIntegrationTestCase {
 		array $expectedFixtures
 	): void {
 		$countPrefix = FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX;
-		$vandalismCounts = [ $countPrefix . ChangeTagsHandler::VANDALISM_TAG => 3 ];
+		$threshold = FlaggedAccountCaseProperties::FLAGGED_EDIT_THRESHOLD;
+		$vandalismCounts = [ $countPrefix . ChangeTagsHandler::VANDALISM_TAG => $threshold ];
 		$cases = [
 			'tiedFirst' => $this->openCaseAt( '20261102000000', properties: $vandalismCounts ),
 			'tiedSecond' => $this->openCaseAt( '20261102000000', properties: $vandalismCounts ),
@@ -138,11 +139,11 @@ class AbuseReviewAccountCaseLookupTest extends MediaWikiIntegrationTestCase {
 			'handled' => $this->openCaseAt( '20261103000000', AbuseReviewCaseState::HANDLED, $vandalismCounts, 7 ),
 			'closedByBlock' => $this->openCaseAt( self::NOW, AbuseReviewCaseState::HANDLED, $vandalismCounts ),
 			'vandalismAndLinkSpam' => $this->openCaseAt( '20261104000000', properties: [
-				$countPrefix . ChangeTagsHandler::VANDALISM_TAG => 2,
+				$countPrefix . ChangeTagsHandler::VANDALISM_TAG => $threshold - 1,
 				$countPrefix . ChangeTagsHandler::LINK_SPAM_TAG => 1,
 			] ),
 			'personalInfo' => $this->openCaseAt( '20261105000000', properties: [
-				$countPrefix . ChangeTagsHandler::PERSONAL_INFO_TAG => 3,
+				$countPrefix . ChangeTagsHandler::PERSONAL_INFO_TAG => $threshold,
 			] ),
 		];
 		$otherQueueCase = $this->openCaseAt( '20261103000000', properties: $vandalismCounts );
@@ -164,7 +165,7 @@ class AbuseReviewAccountCaseLookupTest extends MediaWikiIntegrationTestCase {
 			$expectedCases,
 			$this->caseLookup->getCases( self::QUEUE, $state, $flags, $limit, $offset ),
 			'The lookup returns the cases of the queue in the state, handled ones only with a reviewer, whose counts '
-				. 'of the given flags add up to 3 or more, most recently updated first, from the offset'
+				. 'of the given flags reach the threshold, most recently updated first, from the offset'
 		);
 	}
 
@@ -191,14 +192,14 @@ class AbuseReviewAccountCaseLookupTest extends MediaWikiIntegrationTestCase {
 				'offsetFixture' => 'tiedFirst',
 				'expectedFixtures' => [ 'tiedFirst', 'oldest' ],
 			],
-			'Open cases whose counts of two given flags add up to 3' => [
+			'Open cases whose counts of two given flags add up to the threshold' => [
 				'state' => AbuseReviewCaseState::OPEN,
 				'flags' => [ ChangeTagsHandler::VANDALISM_TAG, ChangeTagsHandler::LINK_SPAM_TAG ],
 				'limit' => 10,
 				'offsetFixture' => null,
 				'expectedFixtures' => [ 'vandalismAndLinkSpam', 'tiedSecond', 'tiedFirst', 'oldest' ],
 			],
-			'Open cases with 3 flags of the given flag, without the cases with 3 flags of another flag' => [
+			'Open cases at the threshold of the given flag, without the cases at the threshold of another flag' => [
 				'state' => AbuseReviewCaseState::OPEN,
 				'flags' => [ ChangeTagsHandler::PERSONAL_INFO_TAG ],
 				'limit' => 10,

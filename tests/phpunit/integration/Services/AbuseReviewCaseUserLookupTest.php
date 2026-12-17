@@ -131,17 +131,24 @@ class AbuseReviewCaseUserLookupTest extends MediaWikiIntegrationTestCase {
 	public static function provideIsCaseShown(): array {
 		return [
 			'Enough visible flags' => [
-				'flagCounts' => [ ChangeTagsHandler::VANDALISM_TAG => 3 ],
+				'flagCounts' => [
+					ChangeTagsHandler::VANDALISM_TAG => FlaggedAccountCaseProperties::FLAGGED_EDIT_THRESHOLD,
+				],
 				'isBlocked' => false,
 				'expectedIsShown' => true,
 			],
 			'Too few visible flags' => [
-				'flagCounts' => [ ChangeTagsHandler::VANDALISM_TAG => 2, ChangeTagsHandler::PERSONAL_INFO_TAG => 1 ],
+				'flagCounts' => [
+					ChangeTagsHandler::VANDALISM_TAG => FlaggedAccountCaseProperties::FLAGGED_EDIT_THRESHOLD - 1,
+					ChangeTagsHandler::PERSONAL_INFO_TAG => 1,
+				],
 				'isBlocked' => false,
 				'expectedIsShown' => false,
 			],
 			'Enough visible flags on a blocked account' => [
-				'flagCounts' => [ ChangeTagsHandler::VANDALISM_TAG => 3 ],
+				'flagCounts' => [
+					ChangeTagsHandler::VANDALISM_TAG => FlaggedAccountCaseProperties::FLAGGED_EDIT_THRESHOLD,
+				],
 				'isBlocked' => true,
 				'expectedIsShown' => false,
 			],
