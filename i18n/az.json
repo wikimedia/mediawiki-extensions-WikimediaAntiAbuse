@@ -63,6 +63,7 @@
 	"wikimediaantiabuse-special-abuse-review-flagged-accounts-empty-hint": "Hesabların kifayət qədər redaktəsi işarələndikdə onlar burada görünəcək.",
 	"wikimediaantiabuse-special-abuse-review-flagged-accounts-read-limit-warning": "Bu siyahıdakı bir çox hesab bloklandığı və ya kilidləndiyi üçün bəzi hesabları göstərmək mümkün olmadı.",
 	"wikimediaantiabuse-special-abuse-review-flagged-accounts-action-error": "Hesabı yeniləmək mümkün olmadı. Zəhmət olmasa, yenidən cəhd edin.",
+	"wikimediaantiabuse-special-abuse-review-flagged-accounts-send-back-tooltip": "Mövcud qərarı sil və bu hesabı yoxlanış üçün geri göndər.",
 	"wikimediaantiabuse-special-abuse-review-show-details": "Detalları göstər",
 	"wikimediaantiabuse-special-abuse-review-hide-details": "Detalları gizlət",
 	"wikimediaantiabuse-special-abuse-review-edit-summary": "Dəyişikliklərin izahı",

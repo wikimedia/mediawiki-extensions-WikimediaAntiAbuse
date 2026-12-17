@@ -64,6 +64,7 @@
 	"wikimediaantiabuse-special-abuse-review-flagged-accounts-empty-hint": "当某个账号的编辑被标记达到一定次数时，该账号将显示在此处。",
 	"wikimediaantiabuse-special-abuse-review-flagged-accounts-read-limit-warning": "由于此列表中的许多账号已被封禁或锁定，因此无法显示某些账号。",
 	"wikimediaantiabuse-special-abuse-review-flagged-accounts-action-error": "无法更新账号。请重试。",
+	"wikimediaantiabuse-special-abuse-review-flagged-accounts-send-back-tooltip": "移除当前判定，并将此已账号送回审核。",
 	"wikimediaantiabuse-special-abuse-review-show-details": "显示详情",
 	"wikimediaantiabuse-special-abuse-review-hide-details": "隐藏详情",
 	"wikimediaantiabuse-special-abuse-review-edit-summary": "编辑摘要",

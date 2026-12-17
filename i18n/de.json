@@ -62,6 +62,7 @@
 	"wikimediaantiabuse-special-abuse-review-flagged-accounts-empty-hint": "Konten werden hier angezeigt, sobald ausreichend viele ihrer Bearbeitungen markiert wurden.",
 	"wikimediaantiabuse-special-abuse-review-flagged-accounts-read-limit-warning": "Einige Konten konnten nicht angezeigt werden, da viele Konten in dieser Liste gesperrt oder gesperrt sind.",
 	"wikimediaantiabuse-special-abuse-review-flagged-accounts-action-error": "Das Konto konnte nicht aktualisiert werden. Bitte versuche es erneut.",
+	"wikimediaantiabuse-special-abuse-review-flagged-accounts-send-back-tooltip": "Die aktuelle Prüfung aufheben und dieses Konto zur erneuten Prüfung zurücksenden.",
 	"wikimediaantiabuse-special-abuse-review-show-details": "Details anzeigen",
 	"wikimediaantiabuse-special-abuse-review-hide-details": "Details ausblenden",
 	"wikimediaantiabuse-special-abuse-review-edit-summary": "Bearbeitungszusammenfassung",
