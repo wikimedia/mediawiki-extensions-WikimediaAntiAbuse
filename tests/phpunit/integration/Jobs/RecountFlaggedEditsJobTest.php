@@ -7,6 +7,7 @@ namespace MediaWiki\Extension\WikimediaAntiAbuse\Tests\Integration\Jobs;
 use MediaWiki\ChangeTags\ChangeTagsStore;
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewAccountQueue;
 use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\AbuseReviewCaseState;
+use MediaWiki\Extension\WikimediaAntiAbuse\AbuseReview\FlaggedAccountCaseProperties;
 use MediaWiki\Extension\WikimediaAntiAbuse\Hooks\Handlers\ChangeTagsHandler;
 use MediaWiki\Extension\WikimediaAntiAbuse\Jobs\RecountFlaggedEditsJob;
 use MediaWiki\Extension\WikimediaAntiAbuse\Services\AbuseReviewAccountCaseLookup;
@@ -57,15 +58,17 @@ class RecountFlaggedEditsJobTest extends MediaWikiIntegrationTestCase {
 		ConvertibleTimestamp::setFakeTime( self::FIRST_TIME );
 	}
 
-	public function testOpensCaseOnThirdFlagWithCountsOfEnabledFlags(): void {
+	public function testOpensCaseAtThresholdWithCountsOfEnabledFlags(): void {
 		$this->overrideConfigValue( 'WikimediaAntiAbuseEnableLinkSpamTag', false );
 		// The override resets the services. Use the new store, so that the job sees the IDs of new tags.
 		$this->changeTagsStore = $this->getServiceContainer()->getChangeTagsStore();
 		$user = $this->getTestUser()->getUser();
-		$this->makeEdit( $user, [ self::VANDALISM, self::LINK_SPAM ] );
-		$this->makeEdit( $user, [ self::VANDALISM ] );
+		$vandalismCount = FlaggedAccountCaseProperties::FLAGGED_EDIT_THRESHOLD - 1;
+		for ( $i = 0; $i < $vandalismCount; $i++ ) {
+			$this->makeEdit( $user, [ self::VANDALISM, self::LINK_SPAM ] );
+		}
 		$this->runJobs( runOptions: [ 'type' => RecountFlaggedEditsJob::TYPE ] );
-		$this->assertNull( $this->fetchCase( $user ), 'Two flags of enabled types do not open a case' );
+		$this->assertNull( $this->fetchCase( $user ), 'Flags of enabled types below the threshold do not open a case' );
 
 		$this->makeEdit( $user, [ self::PERSONAL_INFO ] );
 		$this->runJobs( runOptions: [ 'type' => RecountFlaggedEditsJob::TYPE ] );
@@ -73,24 +76,26 @@ class RecountFlaggedEditsJobTest extends MediaWikiIntegrationTestCase {
 		$this->assertEquals(
 			[
 				'flagged_edit_count:mw-private-personal-info' => 1,
-				'flagged_edit_count:mw-private-vandalism' => 2,
+				'flagged_edit_count:mw-private-vandalism' => $vandalismCount,
 				'count_start_timestamp' => 20251202000000,
 			],
 			$this->fetchCase( $user )['properties'] ?? null,
-			'The third flag opens a case with the count of each enabled flag type'
+			'The flag that reaches the threshold opens a case with the count of each enabled flag type'
 		);
 	}
 
 	public function testUpdatesOpenCaseOnlyWhenCountsChange(): void {
 		$user = $this->getTestUser()->getUser();
-		$this->makeEdit( $user, [ self::VANDALISM ] );
-		$this->makeEdit( $user, [ self::VANDALISM ] );
-		$thirdEdit = $this->makeEdit( $user, [ self::PERSONAL_INFO ] );
+		$vandalismCount = FlaggedAccountCaseProperties::FLAGGED_EDIT_THRESHOLD - 1;
+		for ( $i = 0; $i < $vandalismCount; $i++ ) {
+			$this->makeEdit( $user, [ self::VANDALISM ] );
+		}
+		$lastEdit = $this->makeEdit( $user, [ self::PERSONAL_INFO ] );
 		$this->runJobs( runOptions: [ 'type' => RecountFlaggedEditsJob::TYPE ] );
 
 		ConvertibleTimestamp::setFakeTime( self::NEXT_DAY_TIME );
 		$this->getServiceContainer()->getJobQueueGroup()->push(
-			RecountFlaggedEditsJob::newSpec( $thirdEdit->getId() )
+			RecountFlaggedEditsJob::newSpec( $lastEdit->getId() )
 		);
 		$this->runJobs( runOptions: [ 'type' => RecountFlaggedEditsJob::TYPE ] );
 		$this->assertSame(
@@ -108,7 +113,7 @@ class RecountFlaggedEditsJobTest extends MediaWikiIntegrationTestCase {
 				'updatedTimestamp' => self::NEXT_DAY_TIME,
 				'properties' => [
 					'flagged_edit_count:mw-private-personal-info' => 1,
-					'flagged_edit_count:mw-private-vandalism' => 2,
+					'flagged_edit_count:mw-private-vandalism' => $vandalismCount,
 					'flagged_edit_count:mw-private-link-spam' => 1,
 					'count_start_timestamp' => 20251203000000,
 				],
@@ -121,7 +126,7 @@ class RecountFlaggedEditsJobTest extends MediaWikiIntegrationTestCase {
 	public function testCountsOnlyFlagsAfterTheLastDecision(): void {
 		$user = $this->getTestUser()->getUser();
 		ConvertibleTimestamp::setFakeTime( self::BEFORE_DECISION_TIME );
-		$oldEdit = $this->makeEdit( $user, [] );
+		$oldEdits = $this->makeEditsToReachThreshold( $user, [] );
 		$this->caseManager->openCase( $user, AbuseReviewAccountQueue::FLAGGED_EDITS, [] );
 		$this->getDb()->newUpdateQueryBuilder()
 			->update( 'abuse_review_case' )
@@ -134,7 +139,9 @@ class RecountFlaggedEditsJobTest extends MediaWikiIntegrationTestCase {
 			->execute();
 
 		ConvertibleTimestamp::setFakeTime( self::LATER_TIME );
-		$this->changeTagsStore->addTags( self::ALL_FLAGS, null, $oldEdit->getId() );
+		foreach ( $oldEdits as $oldEdit ) {
+			$this->changeTagsStore->addTags( self::ALL_FLAGS, null, $oldEdit->getId() );
+		}
 		$this->runJobs( runOptions: [ 'type' => RecountFlaggedEditsJob::TYPE ] );
 		$this->assertSame(
 			self::DECISION_TIME,
@@ -142,8 +149,10 @@ class RecountFlaggedEditsJobTest extends MediaWikiIntegrationTestCase {
 			'Flags on edits made before the decision do not change the handled case'
 		);
 
-		$this->makeEdit( $user, [ self::VANDALISM ] );
-		$this->makeEdit( $user, [ self::VANDALISM ] );
+		$vandalismCount = FlaggedAccountCaseProperties::FLAGGED_EDIT_THRESHOLD - 1;
+		for ( $i = 0; $i < $vandalismCount; $i++ ) {
+			$this->makeEdit( $user, [ self::VANDALISM ] );
+		}
 		$this->makeEdit( $user, [ self::LINK_SPAM ] );
 		$this->runJobs( runOptions: [ 'type' => RecountFlaggedEditsJob::TYPE ] );
 		$this->assertEquals(
@@ -152,13 +161,13 @@ class RecountFlaggedEditsJobTest extends MediaWikiIntegrationTestCase {
 				'updatedTimestamp' => self::LATER_TIME,
 				'properties' => [
 					'flagged_edit_count:mw-private-personal-info' => 0,
-					'flagged_edit_count:mw-private-vandalism' => 2,
+					'flagged_edit_count:mw-private-vandalism' => $vandalismCount,
 					'flagged_edit_count:mw-private-link-spam' => 1,
 					'count_start_timestamp' => (int)self::DECISION_TIME,
 				],
 			],
 			$this->fetchCase( $user ),
-			'Three flags after the decision open the case again with only their counts'
+			'Flags after the decision that reach the threshold open the case again with only their counts'
 		);
 
 		$this->makeEdit( $user, [ self::PERSONAL_INFO ] );
@@ -167,7 +176,7 @@ class RecountFlaggedEditsJobTest extends MediaWikiIntegrationTestCase {
 		$this->assertEquals(
 			[
 				'flagged_edit_count:mw-private-personal-info' => 1,
-				'flagged_edit_count:mw-private-vandalism' => 2,
+				'flagged_edit_count:mw-private-vandalism' => $vandalismCount,
 				'flagged_edit_count:mw-private-link-spam' => 1,
 				'count_start_timestamp' => (int)self::DECISION_TIME,
 			],
@@ -178,11 +187,11 @@ class RecountFlaggedEditsJobTest extends MediaWikiIntegrationTestCase {
 
 	public function testCountsOnlyFlagsOnEditsOfTheLast30Days(): void {
 		$user = $this->getTestUser()->getUser();
-		$this->makeEdit( $user, self::ALL_FLAGS );
+		$this->makeEditsToReachThreshold( $user, self::ALL_FLAGS );
 		$this->runJobs( runOptions: [ 'type' => RecountFlaggedEditsJob::TYPE ] );
 
 		ConvertibleTimestamp::setFakeTime( self::LATER_TIME );
-		$this->makeEdit( $user, [ self::VANDALISM ] );
+		$this->makeEdit( $user, [ self::LINK_SPAM ] );
 		$this->runJobs( runOptions: [ 'type' => RecountFlaggedEditsJob::TYPE ] );
 		$this->assertSame(
 			self::FIRST_TIME,
@@ -190,8 +199,10 @@ class RecountFlaggedEditsJobTest extends MediaWikiIntegrationTestCase {
 			'One new flag does not update the open case when its other flags are on edits older than 30 days'
 		);
 
-		$this->makeEdit( $user, [ self::VANDALISM ] );
-		$this->makeEdit( $user, [ self::LINK_SPAM ] );
+		$vandalismCount = FlaggedAccountCaseProperties::FLAGGED_EDIT_THRESHOLD - 1;
+		for ( $i = 0; $i < $vandalismCount; $i++ ) {
+			$this->makeEdit( $user, [ self::VANDALISM ] );
+		}
 		$this->runJobs( runOptions: [ 'type' => RecountFlaggedEditsJob::TYPE ] );
 
 		$this->assertEquals(
@@ -200,19 +211,21 @@ class RecountFlaggedEditsJobTest extends MediaWikiIntegrationTestCase {
 				'updatedTimestamp' => self::LATER_TIME,
 				'properties' => [
 					'flagged_edit_count:mw-private-personal-info' => 0,
-					'flagged_edit_count:mw-private-vandalism' => 2,
+					'flagged_edit_count:mw-private-vandalism' => $vandalismCount,
 					'flagged_edit_count:mw-private-link-spam' => 1,
 					'count_start_timestamp' => 20260130000000,
 				],
 			],
 			$this->fetchCase( $user ),
-			'Three flags on edits of the last 30 days update the open case with only their counts'
+			'Flags on edits of the last 30 days that reach the threshold update the open case with only their counts'
 		);
 	}
 
 	public function testCountsFlagsOnRevisionOfDeletedPage(): void {
 		$user = $this->getTestUser()->getUser();
-		$this->deletePage( $this->makeEdit( $user, self::ALL_FLAGS )->getPage() );
+		foreach ( $this->makeEditsToReachThreshold( $user, self::ALL_FLAGS ) as $revision ) {
+			$this->deletePage( $revision->getPage() );
+		}
 
 		$this->runJobs( runOptions: [ 'type' => RecountFlaggedEditsJob::TYPE ] );
 
@@ -222,11 +235,14 @@ class RecountFlaggedEditsJobTest extends MediaWikiIntegrationTestCase {
 	/** @dataProvider provideHiddenUsername */
 	public function testCountsEditsWhoseUsernameAdminsCanSee( int $revDeleted, bool $expectCase ): void {
 		$user = $this->getTestUser()->getUser();
-		$revisionId = $this->makeEdit( $user, self::ALL_FLAGS )->getId();
+		$revisionIds = [];
+		foreach ( $this->makeEditsToReachThreshold( $user, self::ALL_FLAGS ) as $revision ) {
+			$revisionIds[] = $revision->getId();
+		}
 		$this->getDb()->newUpdateQueryBuilder()
 			->update( 'revision' )
 			->set( [ 'rev_deleted' => $revDeleted ] )
-			->where( [ 'rev_id' => $revisionId ] )
+			->where( [ 'rev_id' => $revisionIds ] )
 			->caller( __METHOD__ )
 			->execute();
 
@@ -249,7 +265,7 @@ class RecountFlaggedEditsJobTest extends MediaWikiIntegrationTestCase {
 	public function testOpensCaseForTemporaryAccount(): void {
 		$this->enableAutoCreateTempUser();
 		$temporaryAccount = User::createNew( '~2026-1' );
-		$this->makeEdit( $temporaryAccount, self::ALL_FLAGS );
+		$this->makeEditsToReachThreshold( $temporaryAccount, self::ALL_FLAGS );
 
 		$this->runJobs( runOptions: [ 'type' => RecountFlaggedEditsJob::TYPE ] );
 
@@ -265,7 +281,7 @@ class RecountFlaggedEditsJobTest extends MediaWikiIntegrationTestCase {
 			->where( [ 'arc_actor' => $user->getActorId() ] )
 			->caller( __METHOD__ )
 			->execute();
-		$this->makeEdit( $user, self::ALL_FLAGS );
+		$this->makeEditsToReachThreshold( $user, self::ALL_FLAGS );
 		$this->getServiceContainer()->getDatabaseBlockStore()->insertBlockWithParams( [
 			'targetUser' => $user,
 			'by' => $this->getTestSysop()->getUser(),
@@ -285,7 +301,7 @@ class RecountFlaggedEditsJobTest extends MediaWikiIntegrationTestCase {
 	public function testFailsWhenTheCaseChangesAfterTheJobReadsIt(): void {
 		$user = $this->getTestUser()->getUser();
 		$this->caseManager->openCase( $user, AbuseReviewAccountQueue::FLAGGED_EDITS, [] );
-		$revisionId = $this->makeEdit( $user, self::ALL_FLAGS )->getId();
+		$revisionId = $this->makeEditsToReachThreshold( $user, self::ALL_FLAGS )[0]->getId();
 		$caseManager = $this->createMock( AbuseReviewAccountCaseManager::class );
 		$caseManager->method( 'reopenCase' )
 			->willReturn( false );
@@ -330,5 +346,20 @@ class RecountFlaggedEditsJobTest extends MediaWikiIntegrationTestCase {
 			'updatedTimestamp' => ConvertibleTimestamp::convert( TimestampFormat::MW, $row->arc_updated_timestamp ),
 			'properties' => $this->caseLookup->getCaseProperties( (int)$row->arc_id ),
 		];
+	}
+
+	/**
+	 * Makes the fewest edits that reach the threshold when each edit has all flags.
+	 *
+	 * @return RevisionRecord[]
+	 */
+	private function makeEditsToReachThreshold( User $author, array $flags ): array {
+		$editCount = (int)ceil( FlaggedAccountCaseProperties::FLAGGED_EDIT_THRESHOLD / count( self::ALL_FLAGS ) );
+		$revisions = [];
+		for ( $i = 0; $i < $editCount; $i++ ) {
+			$revisions[] = $this->makeEdit( $author, $flags );
+		}
+
+		return $revisions;
 	}
 }

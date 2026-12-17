@@ -42,7 +42,8 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 
 	private const AbuseReviewAccountQueue QUEUE = AbuseReviewAccountQueue::FLAGGED_EDITS;
 	private const array VANDALISM_FLAGS = [
-		FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . ChangeTagsHandler::VANDALISM_TAG => 3,
+		FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . ChangeTagsHandler::VANDALISM_TAG =>
+			FlaggedAccountCaseProperties::FLAGGED_EDIT_THRESHOLD,
 	];
 
 	private AbuseReviewAccountCaseLookup $caseLookup;
@@ -70,7 +71,10 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 		$this->overrideConfigValue( 'WikimediaAntiAbuseEnablePersonalInfoTag', true );
 		$this->openCase(
 			'20261104000000',
-			[ FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . ChangeTagsHandler::PERSONAL_INFO_TAG => 3 ]
+			[
+				FlaggedAccountCaseProperties::FLAGGED_EDIT_COUNT_PREFIX . ChangeTagsHandler::PERSONAL_INFO_TAG =>
+					FlaggedAccountCaseProperties::FLAGGED_EDIT_THRESHOLD,
+			]
 		);
 		$newest = $this->openCase( '20261103000000' );
 		$handled = $this->openCase( '20261102000000' );
@@ -224,12 +228,15 @@ class FlaggedAccountsPagerTest extends MediaWikiIntegrationTestCase {
 			. '(wikimediaantiabuse-special-abuse-review-flag-chip-mw-private-%s), %d)';
 
 		$this->assertSame(
-			[ sprintf( $chip, 'vandalism', 3 ) ],
+			[ sprintf( $chip, 'vandalism', FlaggedAccountCaseProperties::FLAGGED_EDIT_THRESHOLD ) ],
 			$this->getFlagChips( [ 'abusereview-vandalism-alpha-tester' ] ),
 			'The vandalism viewer sees only the vandalism count'
 		);
 		$this->assertSame(
-			[ sprintf( $chip, 'vandalism', 3 ), sprintf( $chip, 'personal-info', 2 ) ],
+			[
+				sprintf( $chip, 'vandalism', FlaggedAccountCaseProperties::FLAGGED_EDIT_THRESHOLD ),
+				sprintf( $chip, 'personal-info', 2 ),
+			],
 			$this->getFlagChips( [ 'abusereview-vandalism-alpha-tester', 'viewsuppressed' ] ),
 			'The suppressor sees both counts, largest first'
 		);
