@@ -64,6 +64,7 @@
 	"wikimediaantiabuse-special-abuse-review-flagged-accounts-empty-hint": "As contas aparecerán aquí cando se marquen moitas das súas edicións.",
 	"wikimediaantiabuse-special-abuse-review-flagged-accounts-read-limit-warning": "Non se poden mostrar algunhas contas porque moitas das contas desta lista están bloqueadas.",
 	"wikimediaantiabuse-special-abuse-review-flagged-accounts-action-error": "Non se puido actualizar a conta. Inténtao de novo.",
+	"wikimediaantiabuse-special-abuse-review-flagged-accounts-send-back-tooltip": "Elimina o veredicto actual e envía de volta esta conta para a súa revisión.",
 	"wikimediaantiabuse-special-abuse-review-show-details": "Mostrar os detalles",
 	"wikimediaantiabuse-special-abuse-review-hide-details": "Agochar os detalles",
 	"wikimediaantiabuse-special-abuse-review-edit-summary": "Resumo de edición",
