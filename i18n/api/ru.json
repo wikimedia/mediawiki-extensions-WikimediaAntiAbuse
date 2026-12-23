@@ -1,0 +1,16 @@
+{
+	"@metadata": {
+		"authors": [
+			"Evs"
+		]
+	},
+	"wikimediaantiabuse-api-review-permission-denied": "У вас нет прав на изменение статуса проверки этой версии.",
+	"wikimediaantiabuse-api-review-not-flagged": "У этой версии нет метки проверки злоупотреблений.",
+	"wikimediaantiabuse-api-review-conflicting-verdict": "По результатам проверки этой версии уже принято другое решение. Отмените его, прежде чем записать новое.",
+	"wikimediaantiabuse-api-falsepositive-not-marked": "Эта версия не отмечена как ложное срабатывание.",
+	"wikimediaantiabuse-api-review-disabled": "Этот REST API в данной вики не включён.",
+	"wikimediaantiabuse-api-review-unknown-tag": "Метка «$1» не подлежит проверке.",
+	"wikimediaantiabuse-api-review-blocked": "Вы не можете пользоваться этим API, пока для вас заблокировано редактирование.",
+	"wikimediaantiabuse-api-review-mark-description": "**ПРИМЕЧАНИЕ: Этот нестабильный внутренний API можно вызывать только из кода расширения WikimediaAntiAbuse.**\n\nЗаписывает решение по итогам проверки версии. При выборе `false-positive` подлежащая проверке метка заменяется её вариантом для ложного срабатывания, так что `mw-private-personal-info` становится `mw-private-personal-info-false-positive`. При выборе `no-further-action` добавляется вариант метки, означающий, что дальнейшие действия не требуются, а исходная метка версии сохраняется. Требуется право на просмотр изменяемой метки.",
+	"wikimediaantiabuse-api-review-unmark-description": "**ПРИМЕЧАНИЕ: Этот нестабильный внутренний API можно вызывать только из кода расширения WikimediaAntiAbuse.**\n\nОтменяет решение по итогам проверки версии. При отмене `false-positive` вместо метки ложного срабатывания восстанавливается подлежащая проверке метка. При отмене `no-further-action` снимается метка, означающая, что дальнейшие действия не требуются, и версия возвращается в очередь на проверку. Требуется право на просмотр изменяемой метки."
+}

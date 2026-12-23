@@ -1,0 +1,16 @@
+{
+	"@metadata": {
+		"authors": [
+			"Tauqeerkhansurani"
+		]
+	},
+	"wikimediaantiabuse-api-review-permission-denied": "تساں کوں ایں ترمیم دی جائزہ حیثیت بدلݨ دی اجازت کائنی۔",
+	"wikimediaantiabuse-api-review-not-flagged": "ایہ ترمیم بدسلوکی جائزہ ٹیگ نال نشان زدہ کائنی۔",
+	"wikimediaantiabuse-api-review-conflicting-verdict": "ایں نظرثانی دا پہلے ای ہک ٻیا جائزے دا فیصلہ ہے۔ ایں فیصلے کوں درج کرݨ توں پہلے اوں فیصلے کوں ہٹاؤ۔",
+	"wikimediaantiabuse-api-falsepositive-not-marked": "ایہ ترمیم کوڑا مثبت نشان زدہ کائنی۔",
+	"wikimediaantiabuse-api-review-disabled": "ایہ REST API ایں وکی تے فعال کائنی۔",
+	"wikimediaantiabuse-api-review-unknown-tag": "ٹیگ \"$1\" جائزہ گھنݨ آلا ٹیگ کائنی۔",
+	"wikimediaantiabuse-api-review-blocked": "تساں ایہ API اوں ویلے کائنی ورت سڳدے جݙاں تساں ترمیم توں روکے ڳئے ہو۔",
+	"wikimediaantiabuse-api-review-mark-description": "**نوٹ: اے API اندرونی اتے غیر مستحکم ہے، اینکوں API توں کال کائنی کرو، سوائے WikimediaAntiAbuse ایکسٹینشن دے اندر کوڈ وچ۔**\n\nہک نظرثانی تے جائزے دا فیصلہ درج کریندے۔ `false-positive` فیصلہ جائزے دے قابل ٹیگ ہٹا ݙیندے اتے اوندا false positive ورژن شامل کریندے، تاں `mw-private-personal-info` ٹیگ `mw-private-personal-info-false-positive` ٹیگ بݨ ویندے۔ `no-further-action` فیصلہ ٹیگ دا no further action ورژن شامل کریندے اتے او ٹیگ برقرار رکھدے جئیں نظرثانی کوں نشان زد کیتا ہا۔ تہاکوں او ٹیگ ݙیکھݨ دی اہلیت دی لوڑھ ہے جینکوں تساں تبدیل کریندے پئے ہو۔",
+	"wikimediaantiabuse-api-review-unmark-description": "**نوٹ: اے API اندرونی اتے غیر مستحکم ہے، اینکوں API توں کال کائنی کرو، سوائے WikimediaAntiAbuse ایکسٹینشن دے اندر کوڈ وچ۔**\n\nہک نظرثانی توں جائزے دا فیصلہ ہٹا ݙیندے۔ `false-positive` فیصلہ ہٹاوݨ نال اوندے false positive ورژن دی جاہ تے جائزے دے قابل ٹیگ بحال تھی ویندے۔ `no-further-action` فیصلہ ہٹاوݨ نال ٹیگ دا no further action ورژن ہٹ ویندے، جیڑھا نظرثانی کوں جائزے دی قطار وچ واپس پا ݙیندے۔ تہاکوں او ٹیگ ݙیکھݨ دی اہلیت دی لوڑھ ہے جینکوں تساں تبدیل کریندے پئے ہو۔"
+}

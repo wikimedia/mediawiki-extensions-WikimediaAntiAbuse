@@ -1,7 +1,8 @@
 {
 	"@metadata": {
 		"authors": [
-			"Jeeputer"
+			"Jeeputer",
+			"LProfo"
 		]
 	},
 	"wikimediaantiabuse-special-abuse-review-filter-close": "بستن",
@@ -13,5 +14,6 @@
 	"wikimediaantiabuse-special-abuse-review-hide-details": "نهفتن جزئیات",
 	"wikimediaantiabuse-special-abuse-review-edit-summary": "خلاصهٔ ویرایش",
 	"wikimediaantiabuse-special-abuse-review-changes-made": "تغییرات اعمال‌شده:",
-	"wikimediaantiabuse-special-abuse-review-action-in-progress": "در دست انجام…"
+	"wikimediaantiabuse-special-abuse-review-action-in-progress": "در دست انجام…",
+	"wikimediaantiabuse-special-abuse-review-action-mark-no-further-action": "کنش بیشتری نیاز نیست"
 }

@@ -1,0 +1,16 @@
+{
+	"@metadata": {
+		"authors": [
+			"Dj"
+		]
+	},
+	"wikimediaantiabuse-api-review-permission-denied": "Nincs jogosultságod megváltoztatni ennek a lapváltozatnak az ellenőrzési állapotát.",
+	"wikimediaantiabuse-api-review-not-flagged": "Ez a lapváltozat nincs visszaélés-ellenőrzési címkével megjelölve.",
+	"wikimediaantiabuse-api-review-conflicting-verdict": "Ehhez a lapváltozathoz már más ellenőrzési eredményt rögzítettek. Az új eredmény rögzítése előtt távolítsd el a régit.",
+	"wikimediaantiabuse-api-falsepositive-not-marked": "Ez a lapváltozat nincs téves jelzésként megjelölve.",
+	"wikimediaantiabuse-api-review-disabled": "Ez a REST API nincs engedélyezve ezen a wikin.",
+	"wikimediaantiabuse-api-review-unknown-tag": "A(z) „$1” címke nem ellenőrizhető címke.",
+	"wikimediaantiabuse-api-review-blocked": "Amíg blokkolva vagy a szerkesztéstől, nem használhatod ezt az API-t.",
+	"wikimediaantiabuse-api-review-mark-description": "**MEGJEGYZÉS: Ez az API belső használatra szolgál, és nem stabil. Csak a WikimediaAntiAbuse kiterjesztés kódjából szabad meghívni.**\n\nEgy lapváltozat ellenőrzési eredményét rögzíti. A `false-positive` eredmény eltávolítja az ellenőrizhető címkét, és hozzáadja annak téves jelzést jelölő változatát, így a `mw-private-personal-info` címke helyére a `mw-private-personal-info-false-positive` címke kerül. A `no-further-action` eredmény hozzáadja a további intézkedést nem igénylő állapotot jelölő címkeváltozatot, és megtartja a lapváltozatot eredetileg megjelölő címkét. A művelethez jogosultság szükséges a módosított címke megtekintésére.",
+	"wikimediaantiabuse-api-review-unmark-description": "**MEGJEGYZÉS: Ez az API belső használatra szolgál, és nem stabil. Csak a WikimediaAntiAbuse kiterjesztés kódjából szabad meghívni.**\n\nEltávolítja egy lapváltozat ellenőrzési eredményét. A `false-positive` eredmény eltávolításakor a téves jelzést jelölő címkeváltozat helyére visszakerül az ellenőrizhető címke. A `no-further-action` eredmény eltávolításakor megszűnik a további intézkedés szükségtelenségét jelölő címke, így a lapváltozat visszakerül az ellenőrzési sorba. A művelethez jogosultság szükséges a módosított címke megtekintésére."
+}
